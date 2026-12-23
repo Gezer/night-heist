@@ -94,6 +94,7 @@ export class Hud {
         const hs = Math.min(36, 180 / run.maxHp), hw = run.maxHp * hs + 24, wob = this.hurtT > 0 ? Math.sin(this.hurtT * 60) * 5 : 0;
         h.round(L + 12, T - 66, hw, 54, 18, INK, 0.78);
         for (let i = 0; i < run.maxHp; i++) heart(h, L + 24 + hs / 2 + i * hs + wob, T - 40, Math.min(15, hs * 0.42), i < p.hp ? '#ff5f7f' : OFF);
+        wv.counterX = L + 46 + hw; wv.counterY = T - 39;
         const cash = money(w.loot), lw = h.widthOf(cash, 26) + 62;
         h.round(L + 20 + hw, T - 66, lw, 54, 18, INK, 0.78); m.icon(h, 'bag', L + 46 + hw, T - 39, 0.72 * (1 + this.lootT), GOLD); h.text(cash, L + 68 + hw, T - 39, 26, GOLD, 0);
         // How visible the thief is right now

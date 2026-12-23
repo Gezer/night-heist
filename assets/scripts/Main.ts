@@ -133,7 +133,7 @@ export class Main extends Component {
     note(s: string) { this.toasts = this.toasts.filter((t) => t.badge); this.toasts.unshift({ s, t: 0, badge: null }); }
     badges(list: Badge[]) { for (const b of list) this.toasts.push({ s: b.name, t: 0, badge: b }); }
     setLanguage(l: 'he' | 'en') { this.save.lang = l; setLang(l); this.hud.forget(); this.pop.forget(); this.top.forget(); store(this.save); this.ui.st = 0; }
-    applySettings(keep = false) { const s = this.save; this.snd.sound = s.sound; this.snd.music = s.music; this.ui.reduced = s.reduced; if (this.wv) (this.wv as any).reduced = s.reduced; if (keep) store(s); }
+    applySettings(keep = false) { const s = this.save; this.snd.sound = s.sound; this.snd.music = s.music; this.ui.reduced = s.reduced; if (this.wv) this.wv.reduced = s.reduced; if (keep) store(s); }
     wipe() { const o = this.save, s = (this.save = freshSave()); UPGRADE_IDS.forEach((u) => (s.up[u] = 0)); s.sound = o.sound; s.music = o.music; s.lefty = o.lefty; s.lang = o.lang; s.reduced = o.reduced; s.vibrate = o.vibrate; store(s); this.run = null; this.lvl = null; this.sel = 1; this.map.focus(this.ui, 1); this.go('title'); this.note('Everything was deleted. A fresh start!'); }
     today(): string { const d = new Date(), z = (n: number) => ('0' + n).slice(-2); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 
@@ -257,7 +257,7 @@ export class Main extends Component {
         const inp = this.play.read(), step = w.outcome ? dt * 0.25 : dt;
         if (w.outcome) this.overT += dt; else {
             const hp = w.p.hp, id = w.run.sel, had = w.run.gadgets[id];
-            w.step(dt, inp);
+            w.step(dt * wv.slow, inp);
             if (w.p.hp < hp) { this.ui.buzz(120); tk.hits += hp - w.p.hp; this.blame(w); }
             if (w.run.gadgets[id] < had) tk.gadgets++;
             if (w.p.hidden) tk.hidden += dt;
