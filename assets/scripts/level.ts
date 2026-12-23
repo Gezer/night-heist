@@ -6,12 +6,16 @@ export const LM = 3; // lightmap samples per tile
 
 export interface Room { id: number; x: number; y: number; w: number; h: number; links: number[]; depth: number; lit: boolean; lampX: number; lampY: number }
 export interface Door { x: number; y: number; open: number; locked: boolean; hard: boolean; vertical: boolean; a: number; b: number }
-export type ItemType = 'safe' | 'terminal' | 'artifact' | 'locker' | 'vent' | 'switch' | 'panel';
+export type ItemType = 'safe' | 'terminal' | 'artifact' | 'locker' | 'vent' | 'switch' | 'panel' | 'statue' | 'cell';
 export interface Item { type: ItemType; x: number; y: number; need: number; progress: number; done: boolean; room: number; link: number; solid: boolean; face: number }
 export interface Loot { x: number; y: number; value: number; kind: number; taken: boolean }
 export interface Pickup { x: number; y: number; type: 'card' | 'heart' | 'gadget'; taken: boolean }
 export interface Laser { x0: number; y0: number; x1: number; y1: number; period: number; on: number; t: number; active: boolean }
 export interface Cam { x: number; y: number; base: number; sweep: number; t: number; speed: number; ang: number; range: number; half: number; meter: number; off: number }
+/** Roving searchlight: glides along pts (x, y pairs, looping) at speed tiles per second, ignores walls. Being inside fills meter. */
+export interface Spot { x: number; y: number; r: number; pts: number[]; i: number; speed: number; meter: number; off: number }
+/** Pressure plate on one tile: running or walking over it makes a loud click, sneaking is safe. */
+export interface Plate { x: number; y: number; t: number }
 export interface Prop { x: number; y: number; w: number; h: number; tall: boolean; style: number }
 
 export class Level {
@@ -27,6 +31,8 @@ export class Level {
     lasers: Laser[] = [];
     cams: Cam[] = [];
     props: Prop[] = [];
+    spots: Spot[] = [];
+    plates: Plate[] = [];
     light: Float32Array;
     exitX = 0;
     exitY = 0;

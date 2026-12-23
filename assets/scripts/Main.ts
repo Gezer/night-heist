@@ -416,7 +416,7 @@ export class Main extends Component {
         this.skyline(0.72);
         this.header('KNOW YOUR ENEMY');
         const h = this.hud, ids = Object.keys(ENEMIES) as EnemyId[], cols = this.portrait ? 1 : 2, rows = ids.length / cols, top = this.T - 90, rh = Math.min(118, (top - this.B - 100) / rows), w = Math.min(620, (this.R - this.L - 50) / cols);
-        const col: Record<EnemyId, string> = { guard: '#a0a58a', cop: '#5a86e8', dog: '#c08850', detective: '#c8a070', swat: '#7a8aa8', fbi: '#ff7a5c', drone: '#8ce0ff', kane: '#ff4a5a' };
+        const col: Record<EnemyId, string> = { guard: '#a0a58a', cop: '#5a86e8', dog: '#c08850', detective: '#c8a070', swat: '#7a8aa8', fbi: '#ff7a5c', drone: '#8ce0ff', kane: '#ff4a5a' } as Record<EnemyId, string>;
         ids.forEach((id, i) => { const x = -(w * cols) / 2 + (i % cols) * w, y = top - Math.floor(i / cols) * rh; h.round(x + 6, y - rh + 8, w - 12, rh - 10, 14, PANEL, 0.95); h.circle(x + 40, y - rh / 2 + 3, 15, col[id]); h.text(ENEMIES[id].name, x + 72, y - rh * 0.34, 24, col[id], 0); h.text(ENEMIES[id].blurb, x + 72, y - rh * 0.68, 19, TXT, 0, 1, 0, false); });
         if (this.button(h, 'BACK', 0, this.B + 52, 240, 62, '#aab4d8')) this.go('help');
     }
@@ -497,7 +497,7 @@ export class Main extends Component {
         this.skyline(0.66);
         this.header('BLACK MARKET', this.portrait ? '' : 'Stock up before the next job');
         this.purse();
-        const cells = this.grid(6, this.T - (this.portrait ? 160 : 100), this.B + 116);
+        const cells = this.grid(GADGET_IDS.length + 1, this.T - (this.portrait ? 160 : 100), this.B + 116);
         cells.forEach((c, i) => {
             const cx = c.x + c.w / 2, id = GADGET_IDS[i];
             const price = id ? Math.round(GADGETS[id].price * (1.2 + run.stage * 0.35) / 10) * 10 : 350 + run.stage * 200;

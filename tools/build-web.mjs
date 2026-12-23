@@ -2,7 +2,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import esbuild from 'esbuild';
-const root = path.resolve(import.meta.dirname, '..'), dist = path.join(root, 'dist'), cc = path.join(root, '.cache/cc/cc.js');
+const root = path.resolve(import.meta.dirname, '..'), dist = path.resolve(root, process.env.OUT || 'dist'), cc = path.join(root, '.cache/cc/cc.js');
 if (!fs.existsSync(cc)) { console.error('Engine not built yet. Run: npm run setup'); process.exit(1); }
 const scene = JSON.parse(fs.readFileSync(path.join(root, 'assets/scenes/Main.scene'), 'utf8'));
 const classId = scene.map((o) => o.__type__).find((t) => t && !t.startsWith('cc.'));

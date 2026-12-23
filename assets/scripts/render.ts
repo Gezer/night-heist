@@ -395,6 +395,7 @@ export class WorldView {
 
 const BODY: Record<string, [string, string]> = {
     guard: ['#8b8f7a', '#4f5344'], cop: ['#2f56b0', '#1c336e'], detective: ['#b08a5c', '#7a5a3a'], swat: ['#3c4558', '#1c212c'], fbi: ['#232733', '#2a1f1a'], kane: ['#3a3346', '#15161d'], dog: ['#8a5a34', '#3a2a22'], drone: ['#59657a', '#39404e'],
+    riot: ['#26304a', '#141a2a'], sniper: ['#3a4a3a', '#1c261c'], robot: ['#8a96a8', '#4a5468'], captain: ['#22408a', '#f2f0ff'], sarge: ['#2f56b0', '#1c336e'], handler: ['#6a4a3a', '#3a2a22'], fox: ['#c8743a', '#7a3a1a'], commander: ['#2a3a2f', '#16201a'], overseer: ['#59657a', '#ff4a5a'], director: ['#15161d', '#d8dce8'],
 };
 
 export function heart(f: Painter, x: number, y: number, r: number, c: string, a = 1) {

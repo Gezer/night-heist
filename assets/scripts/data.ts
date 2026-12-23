@@ -1,7 +1,8 @@
 import { Rng, irand, pick, shuffle } from './util';
 
 // ---------------------------------------------------------------- enemies
-export type EnemyId = 'guard' | 'cop' | 'dog' | 'detective' | 'swat' | 'fbi' | 'drone' | 'kane';
+export type EnemyId = 'guard' | 'cop' | 'dog' | 'detective' | 'swat' | 'fbi' | 'drone' | 'kane'
+    | 'riot' | 'sniper' | 'robot' | 'captain' | 'sarge' | 'handler' | 'fox' | 'commander' | 'overseer' | 'director';
 
 export interface EnemyDef {
     name: string;
@@ -19,6 +20,10 @@ export interface EnemyDef {
     scent?: boolean;
     fly?: boolean;
     mech?: boolean; // affected by EMP
+    shield?: boolean; // darts and takedowns only work from behind
+    still?: boolean; // stands still and sweeps a long thin beam
+    leads?: boolean; // colleagues nearby notice faster and join his chase
+    boss?: boolean;
     from: number; // first stage it appears
     cost: number;
     blurb: string;
@@ -32,11 +37,21 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
     drone: { name: 'Patrol Drone', walk: 1.9, run: 3.0, range: 3.4, half: 3.2, sense: 0, darkMul: 1, fly: true, noKo: true, mech: true, radio: true, from: 3, cost: 1.8, blurb: 'Flies over furniture. Fears EMP.' },
     swat: { name: 'SWAT Officer', walk: 1.4, run: 3.2, range: 7.4, half: 0.46, sense: 1, darkMul: 0.7, shoots: true, armored: true, from: 4, cost: 2.6, blurb: 'Armoured. Fires a taser on sight.' },
     fbi: { name: 'FBI Agent', walk: 1.85, run: 3.65, range: 7.2, half: 0.5, sense: 1.2, darkMul: 1, radio: true, from: 5, cost: 2.6, blurb: 'Thermal shades: darkness will not help.' },
-    kane: { name: 'Inspector Kane', walk: 2.0, run: 3.7, range: 8, half: 0.55, sense: 1.4, darkMul: 0.9, shoots: true, checksHiding: true, noKo: true, radio: true, from: 99, cost: 5, blurb: 'He has hunted you for years.' },
+    riot: { name: 'Riot Officer', walk: 1.3, run: 2.7, range: 5.6, half: 0.6, sense: 1, darkMul: 0.65, shield: true, from: 5, cost: 2.2, blurb: 'Big shield. Only vulnerable from behind.' },
+    sniper: { name: 'Sniper', walk: 0, run: 0, range: 12, half: 0.07, sense: 0.8, darkMul: 1, still: true, shoots: true, from: 5, cost: 2.2, blurb: 'Never moves. Watch the red beam.' },
+    robot: { name: 'Security Robot', walk: 1.5, run: 3.1, range: 5, half: 0.7, sense: 0.6, darkMul: 1, mech: true, noKo: true, radio: true, from: 6, cost: 2.4, blurb: 'Sees in the dark. EMP switches it off.' },
+    captain: { name: 'Police Captain', walk: 1.5, run: 3.3, range: 6.6, half: 0.5, sense: 1.1, darkMul: 0.7, radio: true, leads: true, from: 6, cost: 2.6, blurb: 'Everyone near him is sharper. Take him out first.' },
+    sarge: { name: 'Sergeant Brick', walk: 1.5, run: 3.0, range: 6.4, half: 0.55, sense: 1.2, darkMul: 0.6, noKo: true, boss: true, from: 99, cost: 5, blurb: 'Charges like a bull. Let him meet a wall.' },
+    handler: { name: 'Mama Wolf', walk: 1.6, run: 3.2, range: 6.4, half: 0.5, sense: 1.2, darkMul: 0.7, noKo: true, boss: true, from: 99, cost: 5, blurb: 'One whistle and another dog arrives.' },
+    fox: { name: 'Detective Fox', walk: 1.8, run: 3.5, range: 7, half: 0.45, sense: 1.3, darkMul: 0.8, checksHiding: true, noKo: true, boss: true, from: 99, cost: 5, blurb: 'Knows every hiding spot and hates the dark.' },
+    commander: { name: 'Commander Steel', walk: 1.6, run: 3.3, range: 7.4, half: 0.5, sense: 1.2, darkMul: 0.75, noKo: true, boss: true, from: 99, cost: 5, blurb: 'Throws flashbangs. Do not look at the light.' },
+    overseer: { name: 'The Overseer', walk: 1.2, run: 2.8, range: 6, half: 0.7, sense: 0.8, darkMul: 1, mech: true, noKo: true, radio: true, boss: true, from: 99, cost: 5, blurb: 'A walking fortress that scans all around it.' },
+    director: { name: 'The Director', walk: 1.7, run: 3.5, range: 7.4, half: 0.5, sense: 1.2, darkMul: 1, radio: true, noKo: true, boss: true, from: 99, cost: 5, blurb: 'Every camera is one of his eyes.' },
+    kane: { name: 'Inspector Kane', boss: true, walk: 2.0, run: 3.7, range: 8, half: 0.55, sense: 1.4, darkMul: 0.9, shoots: true, checksHiding: true, noKo: true, radio: true, from: 99, cost: 5, blurb: 'He has hunted you for years.' },
 };
 
 // ---------------------------------------------------------------- heists
-export type Objective = 'safe' | 'artifacts' | 'hack';
+export type Objective = 'safe' | 'artifacts' | 'hack' | 'pickpocket' | 'heavy' | 'rescue' | 'drill';
 export type ModId = 'none' | 'blackout' | 'k9' | 'lockdown' | 'vip' | 'skeleton' | 'timer';
 
 export interface Theme {
@@ -66,6 +81,12 @@ export const THEMES: Theme[] = [
     { id: 'reserve', name: 'Federal Reserve', from: 7, to: 7, floorA: '#6f6a5c', floorB: '#666153', wall: '#17161c', wallFace: '#3c3a44', trim: '#ffd76a', accent: '#ffd76a', furniture: '#544a35', prize: 'The Midnight Diamond', objectives: ['hack'] },
 ];
 
+// Campaign only. The night run picks from THEMES by stage, so these never show up there.
+THEMES.push(
+    { id: 'jail', name: 'Stonegate Prison', from: 99, to: 99, floorA: '#6d7470', floorB: '#646b67', wall: '#1b2122', wallFace: '#3d4a4a', trim: '#c9b27a', accent: '#ffa24d', furniture: '#4f5a5c', prize: 'The Master Key', objectives: ['rescue', 'safe'] },
+    { id: 'harbor', name: 'Midnight Harbor', from: 99, to: 99, floorA: '#4f6670', floorB: '#485e68', wall: '#0f1c28', wallFace: '#25485c', trim: '#e0823c', accent: '#ff9a4a', furniture: '#8a4a34', prize: 'The Smuggled Crown', objectives: ['heavy', 'drill'] },
+);
+
 export const MODS: Record<ModId, { name: string; blurb: string; pay: number; risk: number }> = {
     none: { name: 'Standard Job', blurb: 'No surprises. Probably.', pay: 1, risk: 0 },
     blackout: { name: 'Blackout', blurb: 'All lights out. Guards on edge.', pay: 1.15, risk: 0 },
@@ -86,6 +107,7 @@ export interface Contract {
     seed: number;
     pay: number;
     risk: number;
+    level?: LevelDef; // set for campaign levels
 }
 
 export const themeOf = (id: string): Theme => THEMES.filter((t) => t.id === id)[0];
@@ -112,6 +134,7 @@ export function makeContracts(r: Rng, stage: number): Contract[] {
 }
 
 export function enemyRoster(r: Rng, c: Contract): EnemyId[] {
+    if (c.level) return c.level.roster.slice();
     const list: EnemyId[] = [];
     let budget = 3 + c.stage * 1.35;
     if (c.mod === 'vip') budget *= 1.3;
@@ -134,19 +157,22 @@ export function enemyRoster(r: Rng, c: Contract): EnemyId[] {
 }
 
 // ---------------------------------------------------------------- gadgets
-export type GadgetId = 'coin' | 'smoke' | 'dart' | 'emp' | 'steak';
+export type GadgetId = 'coin' | 'smoke' | 'dart' | 'emp' | 'steak' | 'decoy' | 'cloak' | 'key';
 export const GADGETS: Record<GadgetId, { name: string; blurb: string; price: number; color: string }> = {
     coin: { name: 'Lucky Coin', blurb: 'Throw it. Guards go look.', price: 90, color: '#ffd45e' },
     smoke: { name: 'Smoke Bomb', blurb: 'Blocks sight. Breaks a chase.', price: 180, color: '#b8c4d6' },
     dart: { name: 'Sleep Dart', blurb: 'Drops the closest visible human.', price: 240, color: '#8cf0a0' },
     emp: { name: 'EMP Charge', blurb: 'Kills cameras, lasers, drones nearby.', price: 200, color: '#6cc8ff' },
     steak: { name: 'Juicy Steak', blurb: 'Dogs forget all about you.', price: 110, color: '#ff8a7a' },
+    decoy: { name: 'Hologram', blurb: 'A fake thief that guards chase for 6 seconds.', price: 220, color: '#c8a0ff' },
+    cloak: { name: 'Vanish Spray', blurb: 'Invisible for 4 seconds. Works while running.', price: 260, color: '#a8f0ff' },
+    key: { name: 'Skeleton Key', blurb: 'Opens a lock or finishes a job in an instant.', price: 210, color: '#ffc08a' },
 };
 export const GADGET_IDS = Object.keys(GADGETS) as GadgetId[];
 
 // ---------------------------------------------------------------- perks
 export type PerkId = 'soles' | 'hands' | 'cloak' | 'adrenaline' | 'greed' | 'longdash' | 'heart' | 'ghost' | 'magnet' | 'insulated'
-    | 'whisperer' | 'hacker' | 'chokehold' | 'pockets' | 'escape' | 'senses' | 'wind' | 'acrobat' | 'sprinter';
+    | 'whisperer' | 'hacker' | 'chokehold' | 'pockets' | 'escape' | 'senses' | 'wind' | 'acrobat' | 'sprinter' | 'perfect' | 'muscle' | 'sleight' | 'nightowl' | 'spare';
 export const PERKS: Record<PerkId, { name: string; blurb: string; icon: string; color: string }> = {
     soles: { name: 'Soft Soles', blurb: 'Your footsteps carry 45% less far.', icon: 'shoe', color: '#9ad0ff' },
     hands: { name: 'Quick Hands', blurb: 'Pick, crack and hack 40% faster.', icon: 'hand', color: '#ffd45e' },
@@ -167,6 +193,11 @@ export const PERKS: Record<PerkId, { name: string; blurb: string; icon: string; 
     wind: { name: 'Second Wind', blurb: 'Heal 1 heart after an unseen heist.', icon: 'wind', color: '#a8ffb8' },
     acrobat: { name: 'Acrobat', blurb: 'Dash straight through lasers.', icon: 'laser', color: '#ff5f7a' },
     sprinter: { name: 'Light Frame', blurb: '+10% movement speed.', icon: 'run', color: '#ffe08a' },
+    perfect: { name: 'Golden Ear', blurb: 'The gold zone is twice as wide when cracking.', icon: 'dial', color: '#ffd76a' },
+    muscle: { name: 'Strong Back', blurb: 'Heavy loot does not slow you down, and you can dash with it.', icon: 'fist', color: '#ffa070' },
+    sleight: { name: 'Light Fingers', blurb: 'Pickpocket from further away and from the side.', icon: 'hand', color: '#8cf0c8' },
+    nightowl: { name: 'Night Owl', blurb: '+15% speed in the dark.', icon: 'owl', color: '#9a8cff' },
+    spare: { name: 'Double Pocket', blurb: 'One gadget in three is not used up.', icon: 'bag', color: '#ffb8e0' },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 
@@ -206,7 +237,7 @@ export function newRun(seed: number, up: Record<UpgradeId, number>, daily: strin
     const cash = 100 + up.wallet * 200;
     return {
         seed, daily, stage: 0, cash, earned: 0, hp, maxHp: hp, perks: [],
-        gadgets: { coin: 2 + up.kit, smoke: 1 + up.kit, dart: 0, emp: 0, steak: 0 },
+        gadgets: { coin: 2 + up.kit, smoke: 1 + up.kit, dart: 0, emp: 0, steak: 0, decoy: 0, cloak: 0, key: 0 },
         sel: 'coin', ghosts: 0, speedMul: 1 + up.shoes * 0.04, offers: [], phase: 'contracts', perkOffer: [], healed: false,
     };
 }
@@ -216,3 +247,86 @@ export function offerPerks(r: Rng, run: Run, n: number): PerkId[] {
 }
 
 export const lootValue = (r: Rng, stage: number) => irand(r, 3, 8) * 10 + stage * 12;
+
+// ---------------------------------------------------------------- campaign
+export const LEVELS_PER_CHAPTER = 10;
+export type StarGoal = 'ghost' | 'quiet' | 'fast' | 'loot' | 'clean' | 'nogadget' | 'nohit';
+export const STAR_GOALS: Record<StarGoal, { name: string }> = {
+    ghost: { name: 'Never spotted' },
+    quiet: { name: 'No alarms' },
+    fast: { name: 'Under {0} seconds' }, // {0} is LevelDef.par
+    loot: { name: 'Take all the loot' },
+    clean: { name: 'No takedowns' },
+    nogadget: { name: 'No gadgets used' },
+    nohit: { name: 'Not a scratch' },
+};
+
+/** Floor plan families, so levels feel different to walk through. */
+export type Plan = 'rooms' | 'ring' | 'hall' | 'wings' | 'maze' | 'court' | 'tower' | 'corridor';
+
+export interface LevelDef {
+    id: number; // 1..100
+    chapter: number; // 1..10
+    name: string; // English source text
+    theme: string;
+    objective: Objective;
+    mod: ModId;
+    seed: number;
+    plan: Plan;
+    w: number;
+    h: number;
+    roster: EnemyId[];
+    cams: number;
+    lasers: number;
+    spots: number; // roving searchlights
+    plates: number; // pressure plates
+    lit: number; // share of rooms with lights on, 0..1
+    par: number; // seconds
+    goals: [StarGoal, StarGoal];
+    tip?: string; // one short sentence that teaches the idea of this level
+}
+
+export interface Chapter { id: number; theme: string; name: string; boss: EnemyId[] }
+export const CHAPTERS: Chapter[] = [
+    { id: 1, theme: 'pawn', name: 'Small Time', boss: ['sarge'] },
+    { id: 2, theme: 'mansion', name: 'Old Money', boss: ['handler'] },
+    { id: 3, theme: 'museum', name: 'Night at the Museum', boss: ['fox'] },
+    { id: 4, theme: 'casino', name: 'High Stakes', boss: ['kane'] },
+    { id: 5, theme: 'jail', name: 'Jailbreak', boss: ['commander'] },
+    { id: 6, theme: 'bank', name: 'The Big Vault', boss: ['overseer'] },
+    { id: 7, theme: 'harbor', name: 'Dark Water', boss: ['director'] },
+    { id: 8, theme: 'lab', name: 'Bright Future', boss: ['handler', 'overseer'] },
+    { id: 9, theme: 'evidence', name: 'Into the Lion\'s Den', boss: ['fox', 'director'] },
+    { id: 10, theme: 'reserve', name: 'The Midnight Diamond', boss: ['kane'] },
+];
+
+/** The campaign level that must be finished to unlock each trick and gadget. 0 = from the start. */
+export const PERK_UNLOCK: Record<PerkId, number> = {
+    soles: 2, hands: 4, sprinter: 6, cloak: 8, magnet: 10, whisperer: 12, longdash: 15, perfect: 18, heart: 20, greed: 23, insulated: 26, acrobat: 29,
+    nightowl: 32, sleight: 35, adrenaline: 38, muscle: 41, hacker: 45, escape: 49, senses: 53, ghost: 58, chokehold: 63, spare: 69, pockets: 76, wind: 84,
+};
+export const GADGET_UNLOCK: Record<GadgetId, number> = { coin: 0, smoke: 3, steak: 11, dart: 16, emp: 22, key: 34, decoy: 44, cloak: 56 };
+/** How many of a gadget one campaign slot holds. */
+export const GADGET_CHARGES: Record<GadgetId, number> = { coin: 3, smoke: 2, steak: 2, dart: 1, emp: 2, key: 1, decoy: 2, cloak: 1 };
+/** Slots grow with the number of finished levels. */
+export const perkSlots = (done: number) => (done < 2 ? 0 : done < 10 ? 1 : done < 30 ? 2 : done < 60 ? 3 : 4);
+export const gadgetSlots = (done: number) => (done < 3 ? 1 : done < 25 ? 2 : 3);
+
+export interface Loadout { perks: PerkId[]; gadgets: GadgetId[] }
+
+/** A fresh Run for one campaign level. */
+export function campaignRun(def: LevelDef, up: Record<UpgradeId, number>, load: Loadout): Run {
+    const run = newRun(def.seed, up, '');
+    run.perks = load.perks.slice();
+    for (const g of GADGET_IDS) run.gadgets[g] = load.gadgets.indexOf(g) >= 0 ? GADGET_CHARGES[g] + (g === 'coin' || g === 'smoke' ? up.kit : 0) : 0;
+    if (run.perks.indexOf('pockets') >= 0) for (const g of load.gadgets) run.gadgets[g]++;
+    if (run.perks.indexOf('heart') >= 0) { run.maxHp++; run.hp++; }
+    run.sel = load.gadgets[0] || 'coin';
+    return run;
+}
+
+/** Wraps a level definition so World and generate can use it. stage maps 1..100 onto the 0..7 scale of the night run. */
+export function levelContract(def: LevelDef): Contract {
+    const stage = Math.min(7, Math.floor((def.id - 1) / 13));
+    return { theme: def.theme, objective: def.objective, mod: def.mod, stage, seed: def.seed, pay: 300 + def.id * 40, risk: Math.min(5, 1 + Math.floor((def.id - 1) / 20)), level: def };
+}

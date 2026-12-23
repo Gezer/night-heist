@@ -1,4 +1,4 @@
-import { Contract, ENEMIES, EnemyDef, EnemyId, GADGET_IDS, GadgetId, MODS, PerkId, Run, STAGES, enemyRoster } from './data';
+import { Contract, ENEMIES, EnemyDef, EnemyId, GADGET_IDS, GadgetId, MODS, PerkId, Run, STAGES, StarGoal, enemyRoster } from './data';
 import { Item, Level, T, generate } from './level';
 import { tr } from './i18n';
 import { angDiff, clamp, dist, lerp, mulberry, pick, Rng, turnTo } from './util';
@@ -14,13 +14,25 @@ export interface Guard {
     lastX: number; lastY: number; lost: number;
     seen: boolean; vis: number; // vis: how clearly the player can see this guard
     radio: number; shot: number; charge: number; step: number; walk: number; hunts: number; stuck: number; look: number; moving: boolean;
+    mark: boolean; // carries the vault key
+    skill: number; // boss ability: seconds until the next use
+    wind: number; // boss ability wind-up, > 0 while telegraphing
+    skillX: number; skillY: number; // where the ability is aimed
+    act: '' | 'charge' | 'scan' | 'whistle' | 'throw'; // ability in progress
 }
 export interface Shot { x: number; y: number; dx: number; dy: number; t: number }
 export interface Smoke { x: number; y: number; t: number; r: number }
 export interface Ping { x: number; y: number; t: number; r: number; kind: 'step' | 'noise' | 'radio' | 'emp' }
 export interface Thrown { type: 'coin' | 'steak'; x: number; y: number; sx: number; sy: number; ex: number; ey: number; t: number; dur: number }
 export interface Bait { x: number; y: number; t: number }
-export interface GameEvent { t: 'sfx' | 'text' | 'burst' | 'shake'; name: string; x: number; y: number; color?: string }
+export interface Friend { x: number; y: number; ang: number; walk: number; moving: boolean; down: boolean; hidden: boolean }
+export interface Drill { x: number; y: number; t: number; need: number; jam: boolean }
+export interface Decoy { x: number; y: number; t: number }
+export interface Flash { x: number; y: number; sx: number; sy: number; ex: number; ey: number; t: number; dur: number }
+/** Skill check while working: needle and zone positions run 0..1 round the ring. */
+export interface Check { needle: number; at: number; width: number }
+/** 'style' events carry a callout in name and its points in value. */
+export interface GameEvent { t: 'sfx' | 'text' | 'burst' | 'shake' | 'style'; value?: number; name: string; x: number; y: number; color?: string }
 
 export interface Input { mx: number; my: number; action: boolean; actionDown: boolean; dash: boolean; gadget: boolean }
 export type Outcome = '' | 'won' | 'busted';
@@ -54,6 +66,18 @@ export class World {
     target: Item | null = null; // interactable in reach
     victim: Guard | null = null; // guard in takedown range
     offline = 0; // cameras and lasers disabled
+    follower: Friend | null = null; // rescue
+    drill: Drill | null = null;
+    carrying = false; // heavy loot in hand
+    hasKey = false; // pickpocket objective: vault key taken
+    decoys: Decoy[] = [];
+    flashes: Flash[] = []; // flashbangs in the air
+    blind = 0; // seconds left of being dazzled
+    cloak = 0; // seconds of Vanish Spray left
+    check: Check | null = null;
+    style = 0;
+    hits = 0;
+    gadgetsUsed = 0;
     message = '';
     messageT = 0;
     reinforce: { t: number; id: EnemyId }[] = [];
@@ -108,7 +132,7 @@ export class World {
     private addGuard(id: EnemyId, x: number, y: number, route: number[]): Guard {
         const g: Guard = {
             id, def: ENEMIES[id], x, y, ang: Math.random() * 6.28, aim: 0, state: 'patrol', meter: 0, t: 0, route, ri: 0, wait: Math.random() * 2,
-            path: [], pi: 0, repath: 0, lastX: x, lastY: y, lost: 0, seen: false, vis: 0, radio: 0, shot: 0, charge: 0, step: 0, walk: 0, hunts: 0, stuck: 0, look: 0, moving: false,
+            path: [], pi: 0, repath: 0, lastX: x, lastY: y, lost: 0, seen: false, vis: 0, radio: 0, shot: 0, charge: 0, step: 0, walk: 0, hunts: 0, stuck: 0, look: 0, moving: false, mark: false, skill: 8, wind: 0, skillX: 0, skillY: 0, act: '',
         };
         this.guards.push(g);
         return g;
@@ -370,7 +394,7 @@ export class World {
         if (this.p.hidden) return 'EXIT';
         if (this.victim) return 'K.O.';
         const t = this.target;
-        if (t) return { safe: 'CRACK', terminal: 'HACK', artifact: 'STEAL', locker: 'HIDE', vent: 'CRAWL', switch: 'LIGHTS', panel: 'HACK' }[t.type];
+        if (t) return { safe: 'CRACK', terminal: 'HACK', artifact: 'STEAL', locker: 'HIDE', statue: 'LIFT', cell: 'FREE', vent: 'CRAWL', switch: 'LIGHTS', panel: 'HACK' }[t.type];
         const d = this.lockedDoor();
         if (d) return d.hard ? 'SEALED' : 'PICK';
         return '';
@@ -792,6 +816,20 @@ export class World {
     }
 
     // ------------------------------------------------------------ results
+    /** Is this star goal currently met? */
+    goalMet(g: StarGoal): boolean {
+        const par = this.c.level ? this.c.level.par : 75 + this.c.stage * 14;
+        switch (g) {
+        case 'ghost': return this.spotted === 0;
+        case 'quiet': return this.alarms === 0;
+        case 'fast': return this.time < par;
+        case 'loot': return this.lv.loot.every((l) => l.taken);
+        case 'clean': return this.kos === 0;
+        case 'nogadget': return this.gadgetsUsed === 0;
+        case 'nohit': return this.hits === 0;
+        }
+    }
+
     result() {
         const ghost = this.spotted === 0 && this.alarms === 0;
         const clean = this.kos === 0;
