@@ -161,7 +161,7 @@ export type GadgetId = 'coin' | 'smoke' | 'dart' | 'emp' | 'steak' | 'decoy' | '
 export const GADGETS: Record<GadgetId, { name: string; blurb: string; price: number; color: string }> = {
     coin: { name: 'Lucky Coin', blurb: 'Throw it. Guards go look.', price: 90, color: '#ffd45e' },
     smoke: { name: 'Smoke Bomb', blurb: 'Blocks sight. Breaks a chase.', price: 180, color: '#b8c4d6' },
-    dart: { name: 'Sleep Dart', blurb: 'Drops the closest visible human.', price: 240, color: '#8cf0a0' },
+    dart: { name: 'Sleep Dart', blurb: 'Puts the closest human to sleep.', price: 240, color: '#8cf0a0' },
     emp: { name: 'EMP Charge', blurb: 'Kills cameras, lasers, drones nearby.', price: 200, color: '#6cc8ff' },
     steak: { name: 'Juicy Steak', blurb: 'Dogs forget all about you.', price: 110, color: '#ff8a7a' },
     decoy: { name: 'Hologram', blurb: 'A fake thief that guards chase for 6 seconds.', price: 220, color: '#c8a0ff' },
@@ -197,7 +197,7 @@ export const PERKS: Record<PerkId, { name: string; blurb: string; icon: string; 
     muscle: { name: 'Strong Back', blurb: 'Heavy loot does not slow you down, and you can dash with it.', icon: 'fist', color: '#ffa070' },
     sleight: { name: 'Light Fingers', blurb: 'Pickpocket from further away and from the side.', icon: 'hand', color: '#8cf0c8' },
     nightowl: { name: 'Night Owl', blurb: '+15% speed in the dark.', icon: 'owl', color: '#9a8cff' },
-    spare: { name: 'Double Pocket', blurb: 'One gadget in three is not used up.', icon: 'bag', color: '#ffb8e0' },
+    spare: { name: 'Double Pocket', blurb: 'Every third gadget is free.', icon: 'bag', color: '#ffb8e0' },
 };
 export const PERK_IDS = Object.keys(PERKS) as PerkId[];
 
