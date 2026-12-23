@@ -109,7 +109,7 @@ test('rescue', () => {
 test('drill', () => {
     const w = arena(HALL, { objective: 'drill' }), s = item(w, 'safe', 5.5, 5.5, 3.8); w.p.x = 4.2; w.p.y = 5.5;
     w.lv.loot.push({ x: 15.5, y: 5.5, value: 10, kind: 0, taken: false });
-    w.step(DT, idle()); ok(w.actionLabel() === 'PLACE', 'label');
+    w.step(DT, idle()); ok(w.actionLabel() === 'DRILL', 'label');
     run(w, 1.5, () => idle({ action: true }), () => !!w.drill); ok(!!w.drill, 'placed'); w.step(DT, idle()); ok(w.goal().x === 15.5 && w.actionLabel() === '', 'loot meanwhile');
     run(w, 40, () => idle(), () => w.drill!.jam); ok(w.drill!.jam && w.goal() === s, 'jams'); w.step(DT, idle()); ok(w.actionLabel() === 'FIX', 'fix label');
     const t = w.drill!.t; run(w, 2); ok(w.drill!.t === t, 'waits while jammed');
@@ -250,7 +250,7 @@ function bot(w: World, s: { path: number[]; re: number }): Input {
     const p = w.p, g = w.goal(), i = idle(), l = w.actionLabel();
     if (p.hidden) { i.actionDown = true; return i; }
     if (l === 'ROB') { i.actionDown = true; return i; }
-    if (['CRACK', 'HACK', 'STEAL', 'FREE', 'LIFT', 'PLACE', 'FIX', 'PICK'].indexOf(l) >= 0 && !(w.target && w.target.type === 'panel')) { i.action = true; i.actionDown = l === 'LIFT' && w.target!.need <= 0; return i; }
+    if (['CRACK', 'HACK', 'STEAL', 'FREE', 'LIFT', 'DRILL', 'FIX', 'PICK'].indexOf(l) >= 0 && !(w.target && w.target.type === 'panel')) { i.action = true; i.actionDown = l === 'LIFT' && w.target!.need <= 0; return i; }
     s.re -= DT;
     if (s.re <= 0) {
         s.re = 0.35;
