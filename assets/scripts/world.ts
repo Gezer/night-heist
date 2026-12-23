@@ -1,5 +1,5 @@
 import { Contract, ENEMIES, EnemyDef, EnemyId, GADGET_IDS, GadgetId, MODS, PerkId, Run, STAGES, StarGoal, enemyRoster } from './data';
-import { Door, Item, Level, T, generate } from './level';
+import { Door, Item, Level, T, generate, patrolRoutes } from './level';
 import { tr } from './i18n';
 import { angDiff, clamp, dist, lerp, mulberry, pick, Rng, turnTo } from './util';
 
@@ -158,32 +158,13 @@ export class World {
         const human = (id: EnemyId) => { const d = ENEMIES[id]; return !d.noKo && !d.mech && !d.still && !d.boss; };
         if (c.objective === 'pickpocket' && !roster.some(human)) roster.push('guard');
         const markAt = c.objective === 'pickpocket' ? roster.map((id, i) => ({ id, i })).filter((q) => human(q.id)).sort((a, b) => (ENEMIES[a.id].armored || ENEMIES[a.id].shield ? 1 : 0) - (ENEMIES[b.id].armored || ENEMIES[b.id].shield ? 1 : 0) || a.i - b.i)[0].i : -1;
-        const inner = lv.rooms.filter((q) => q.id !== lv.startRoom), deep = inner.filter((q) => q.depth >= 2);
-        const far = deep.length ? deep : inner.length ? inner : lv.rooms;
-        const near = inner.filter((q) => q.depth === 1);
+        const plans = patrolRoutes(lv, r, roster);
         roster.forEach((id, i) => {
-            if (ENEMIES[id].still) { this.perch(id, r); return; }
-            // The first guard and any boss watch the vault area, the rest spread out.
-            const mark = i === markAt, open = far.filter((q) => q.id !== lv.vaultRoom);
-            const home = mark ? pick(r, open.length ? open : far) : i === 0 || ENEMIES[id].boss ? pick(r, open.concat(lv.rooms[lv.vaultRoom])) : pick(r, far);
-            const pool = far.concat(far === deep ? near : []).filter((q) => q.id !== home.id && !(mark && q.id === lv.vaultRoom));
-            const route: number[] = [], stops = [home];
-            for (let k = 0; k < 2 + (r() < 0.5 ? 1 : 0) && pool.length; k++) {
-                const last = stops[stops.length - 1];
-                const linked = pool.filter((q) => last.links.indexOf(q.id) >= 0 && stops.indexOf(q) < 0);
-                stops.push(linked.length ? pick(r, linked) : pick(r, pool));
-            }
-            for (const s of stops) for (let n = 0; n < 2; n++) {
-                const t = this.floorIn(r, s.id);
-                if (t) route.push(t[0], t[1]);
-            }
-            if (!route.length) return;
-            // Nobody stands in view of the van when the job begins.
-            let at = 0;
-            for (let k = 0; k < route.length; k += 2) if (dist(route[k], route[k + 1], lv.exitX, lv.exitY) > 9 || !lv.los(route[k], route[k + 1], lv.exitX, lv.exitY)) { at = k; break; }
-            const g = this.addGuard(id, route[at], route[at + 1], route);
-            g.ri = at;
-            g.mark = mark;
+            const o = plans[i], still = ENEMIES[id].still;
+            if (!o || o.length < 2) return;
+            const g = this.addGuard(id, o[0], o[1], still ? [o[0], o[1]] : o);
+            if (still) g.ang = g.base = Math.atan2(o[3] - o[1], o[2] - o[0]);
+            g.mark = i === markAt;
         });
         if (c.objective === 'pickpocket') for (const d of lv.doors) if (d.a === lv.vaultRoom || d.b === lv.vaultRoom) d.locked = d.hard = true;
     }
@@ -208,25 +189,6 @@ export class World {
         };
         this.guards.push(g);
         return g;
-    }
-
-    /** Snipers get the spot with the longest view that leaves room to sneak up from behind and never covers the van. */
-    private perch(id: EnemyId, r: Rng) {
-        const lv = this.lv, rooms = lv.rooms.filter((q) => q.id !== lv.startRoom);
-        let best: number[] | null = null, bs = -1;
-        for (let k = 0; k < 40; k++) {
-            const t = this.floorIn(r, pick(r, rooms.length ? rooms : lv.rooms).id);
-            if (!t || lv.los(t[0], t[1], lv.exitX, lv.exitY)) continue;
-            if (this.guards.some((g) => g.def.still && dist(g.x, g.y, t[0], t[1]) < 7)) continue;
-            const a = Math.floor(r() * 16) * Math.PI / 8;
-            if (lv.tile(Math.floor(t[0] - Math.cos(a) * 1.1), Math.floor(t[1] - Math.sin(a) * 1.1)) !== T.FLOOR) continue;
-            let s = r() * 2;
-            for (let j = -2; j <= 2; j++) s += lv.ray(t[0], t[1], Math.cos(a + j * 0.3), Math.sin(a + j * 0.3), 12) / 2;
-            if (s > bs) { bs = s; best = [t[0], t[1], a]; }
-        }
-        if (!best) { const t = this.floorIn(r, lv.vaultRoom); if (!t) return; best = [t[0], t[1], r() * 6.28]; }
-        const g = this.addGuard(id, best[0], best[1], [best[0], best[1]]);
-        g.ang = g.base = best[2];
     }
 
     sfx(name: string, x = this.p.x, y = this.p.y) { this.events.push({ t: 'sfx', name, x, y }); }
