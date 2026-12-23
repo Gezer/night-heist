@@ -1,0 +1,2 @@
+{ "name": "Night Heist", "short_name": "Night Heist", "description": "A stealth roguelike. Sneak in. Grab it. Vanish.", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "any", "background_color": "#0b0d1e", "theme_color": "#0b0d1e",
+  "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
