@@ -2,6 +2,7 @@ import { _decorator, Component, EventKeyboard, EventTouch, Input, input, KeyCode
 import { Sound } from './audio';
 import { ENEMIES, EnemyId, GADGETS, GADGET_IDS, MODS, PERKS, PerkId, Run, STAGES, UPGRADES, UPGRADE_IDS, makeContracts, newRun, offerPerks, themeOf } from './data';
 import { Painter, child, mix } from './draw';
+import { isHebrew, setLang, tr } from './i18n';
 import { WorldView, heart } from './render';
 import { Save, loadSave, store } from './save';
 import { clamp, dist, hash, money, mulberry } from './util';
@@ -43,9 +44,11 @@ export class Main extends Component {
     private overInfo = { won: false, rep: 0, score: 0, best: false };
     private toast = ''; private toastT = 0;
     private confirmNew = false;
+    private mir = false; // menus run right to left
 
     onLoad() {
         this.save = loadSave();
+        setLang(this.save.lang);
         this.snd = new Sound();
         this.snd.sound = this.save.sound;
         this.snd.music = this.save.music;
@@ -80,6 +83,9 @@ export class Main extends Component {
         this.R = -v.width / 2 + Math.min(v.width, safe.x + safe.width);
         this.B = -v.height / 2 + Math.max(0, safe.y);
         this.T = -v.height / 2 + Math.min(v.height, safe.y + safe.height);
+        this.mir = isHebrew() && (this.scr !== 'game' || this.paused);
+        this.hud.mirror = this.pop.mirror = this.mir;
+        if (this.mir) { const l = this.L; this.L = -this.R; this.R = -l; }
     }
 
     // ------------------------------------------------------------ input
@@ -158,11 +164,11 @@ export class Main extends Component {
 
     /** Tappable area. Returns true once when released inside. */
     private hot(x: number, y: number, w: number, h: number): boolean {
-        const r = { x, y, w, h };
+        const r = { x: this.mir ? -x - w : x, y, w, h };
         if (this.tap && this.st > 0.18 && this.inRect(this.tap.x, this.tap.y, r) && this.inRect(this.tap.sx, this.tap.sy, r)) { this.tap = null; return true; }
         return false;
     }
-    private pressed(x: number, y: number, w: number, h: number): boolean { let p = false; this.fingers.forEach((f) => { if (f.role === 'ui' && this.inRect(f.x, f.y, { x, y, w, h })) p = true; }); return p; }
+    private pressed(x: number, y: number, w: number, h: number): boolean { let p = false; if (this.mir) x = -x - w; this.fingers.forEach((f) => { if (f.role === 'ui' && this.inRect(f.x, f.y, { x, y, w, h })) p = true; }); return p; }
 
     private button(g: Painter, label: string, cx: number, cy: number, w: number, h: number, color = GOLD, enabled = true, size = 28): boolean {
         const x = cx - w / 2, y = cy - h / 2, down = enabled && this.pressed(x, y, w, h), o = down ? -4 : 0;
@@ -272,7 +278,7 @@ export class Main extends Component {
     private share() {
         const run = this.run!, g = globalThis as any, n = g.navigator;
         const url = g.location && /^https?:/.test(g.location.href) ? ' ' + g.location.href.split(/[?#]/)[0] : '';
-        const text = `NIGHT HEIST ${run.daily ? 'daily ' + run.daily : 'run'}: ${money(run.earned)} stolen, ${run.stage}/${STAGES} heists, ${run.ghosts} unseen. Beat that!${url}`;
+        const text = tr(run.daily ? 'NIGHT HEIST daily {0}: {1} stolen, {2}/{3} heists, {4} unseen. Beat that!' : 'NIGHT HEIST: {1} stolen, {2}/{3} heists, {4} unseen. Beat that!', run.daily, money(run.earned), run.stage, STAGES, run.ghosts) + url;
         const copy = () => { if (n && n.clipboard) n.clipboard.writeText(text).then(() => this.note('Copied! Paste it in the family chat'), () => this.note('Could not copy')); else this.note('Sharing is not available here'); };
         if (n && n.share) n.share({ text }).catch((e: any) => { if (e && e.name !== 'AbortError') copy(); }); else copy();
     }
@@ -351,18 +357,19 @@ export class Main extends Component {
         const bx = p ? 0 : this.W * 0.24;
         let by = p ? this.H * 0.02 : this.H * 0.28;
         const bw = p ? 460 : 400, step = p ? 98 : 88, bh = p ? 78 : 70;
-        if (this.save.run) { if (this.button(h, `CONTINUE  (heist ${this.save.run.stage + 1}/${STAGES})`, bx, by, bw, bh, MINT, true, 25)) { this.resume(); return; } by -= step; }
+        if (this.save.run) { if (this.button(h, tr('CONTINUE  (heist {0}/{1})', this.save.run.stage + 1, STAGES), bx, by, bw, bh, MINT, true, 25)) { this.resume(); return; } by -= step; }
         if (this.button(h, this.confirmNew ? 'DROP SAVED RUN?' : 'NEW RUN', bx, by, bw, bh, this.confirmNew ? RED : GOLD)) { if (this.save.run && !this.confirmNew) this.confirmNew = true; else { this.startRun(false); return; } }
         by -= step;
         const best = this.save.daily[this.today()];
-        if (this.button(h, best ? `DAILY HEIST  ${money(best)}` : 'DAILY HEIST', bx, by, bw, bh, BLUE)) { if (this.save.run && !this.confirmNew) { this.confirmNew = true; this.note('Tap again to drop your saved run'); } else { this.startRun(true); return; } }
+        if (this.button(h, best ? tr('DAILY HEIST  {0}', money(best)) : 'DAILY HEIST', bx, by, bw, bh, BLUE)) { if (this.save.run && !this.confirmNew) { this.confirmNew = true; this.note('Tap again to drop your saved run'); } else { this.startRun(true); return; } }
         by -= step;
         if (this.button(h, 'HIDEOUT', bx - bw / 4 - 4, by, bw / 2 - 8, bh, '#c8a0ff')) { this.go('hideout'); return; }
         if (this.button(h, 'HOW TO', bx + bw / 4 + 4, by, bw / 2 - 8, bh, '#aab4d8')) { this.go('help'); return; }
         by -= step * 0.9;
         this.toggles(h, bx, by);
+        if (this.button(h, isHebrew() ? 'English' : 'עברית', bx, by - 66, 200, 52, '#e8c48a', true, 20)) { this.save.lang = isHebrew() ? 'en' : 'he'; setLang(this.save.lang); store(this.save); this.st = 0; return; }
         const s = this.save;
-        h.text(s.best ? `Best haul ${money(s.best)}    Wins ${s.wins}` : 'Same daily heist for everyone. Compare hauls!', p ? 0 : -this.W * 0.2, p ? this.B + 40 : this.B + 34, 20, DIM);
+        h.text(s.best ? tr('Best haul {0}    Wins {1}', money(s.best), s.wins) : 'Same daily heist for everyone. Compare hauls!', p ? 0 : -this.W * 0.2, p ? this.B + 40 : this.B + 34, 20, DIM);
     }
 
     private toggles(g: Painter, x: number, y: number) {
@@ -374,7 +381,7 @@ export class Main extends Component {
 
     private hideout() {
         this.skyline(0.62);
-        this.header('THE HIDEOUT', `Reputation: ${this.save.rep}`);
+        this.header('THE HIDEOUT', tr('Reputation: {0}', this.save.rep));
         const s = this.save, h = this.hud;
         this.grid(UPGRADE_IDS.length, this.T - 112, this.B + 112).forEach((c, i) => {
             const id = UPGRADE_IDS[i], u = UPGRADES[id], lv = s.up[id], cost = u.cost[lv], can = lv < u.max && s.rep >= cost;
@@ -382,7 +389,7 @@ export class Main extends Component {
             h.text(u.name, c.x + c.w / 2, c.y + c.h - 32, 25, TXT);
             h.text(u.blurb, c.x + c.w / 2, c.y + c.h - 54, 19, DIM, 1, 1, c.w - 30, false);
             for (let k = 0; k < u.max; k++) h.circle(c.x + c.w / 2 + (k - (u.max - 1) / 2) * 24, c.y + 78, 7, k < lv ? GOLD : '#3a3f5c');
-            if (this.button(h, lv >= u.max ? 'MAXED' : `${cost} REP`, c.x + c.w / 2, c.y + 36, c.w - 60, 46, GOLD, can, 21)) { s.rep -= cost; s.up[id]++; store(s); this.snd.play('buy'); }
+            if (this.button(h, lv >= u.max ? 'MAXED' : tr('{0} REP', cost), c.x + c.w / 2, c.y + 36, c.w - 60, 46, GOLD, can, 21)) { s.rep -= cost; s.up[id]++; store(s); this.snd.play('buy'); }
         });
         if (this.button(h, 'BACK', 0, this.B + 56, 260, 64, '#aab4d8')) this.go('title');
     }
@@ -417,7 +424,7 @@ export class Main extends Component {
     private contracts() {
         const run = this.run!, h = this.hud;
         this.skyline(0.66);
-        this.header(run.stage === STAGES - 1 ? 'ONE LAST JOB' : 'PICK A JOB', `Heist ${run.stage + 1} of ${STAGES}${run.daily ? '   Daily ' + run.daily : ''}`);
+        this.header(run.stage === STAGES - 1 ? 'ONE LAST JOB' : 'PICK A JOB', tr('Heist {0} of {1}', run.stage + 1, STAGES) + (run.daily ? '   ' + tr('Daily {0}', run.daily) : ''));
         this.purse();
         const cs = this.cards(run.offers.length, this.T - (this.portrait ? 160 : 104), this.B + 92, 262);
         run.offers.forEach((c, i) => {
@@ -425,7 +432,7 @@ export class Main extends Component {
             this.panel(h, r.x, r.y, r.w, r.h, down ? '#ffffff' : th.accent);
             h.round(r.x + 8, top - 66, r.w - 16, 58, 15, mix(th.wallFace, '#000000', 0.1)); h.text(th.name, cx, top - 37, 27, th.accent);
             const job = c.objective === 'safe' ? 'Crack the safe' : c.objective === 'hack' ? 'Hack the vault' : 'Steal 3 artifacts';
-            h.text(job + ': ' + th.prize, cx, top - 80, 21, TXT, 1, 1, r.w - 30);
+            h.text(tr(job) + ': ' + tr(th.prize), cx, top - 80, 21, TXT, 1, 1, r.w - 30);
             const my = this.portrait ? r.y + 92 : r.y + 170;
             h.text(MODS[c.mod].name, cx, my + 14, 22, c.mod === 'none' ? DIM : '#ff9ad0');
             h.text(c.stage === STAGES - 1 ? 'Inspector Kane is waiting for you.' : MODS[c.mod].blurb, cx, my - 4, 18, DIM, 1, 1, r.w - 40, false);
@@ -498,7 +505,7 @@ export class Main extends Component {
             this.panel(h, c.x, c.y, c.w, c.h, can ? (id ? GADGETS[id].color : '#ff6a88') : LINE);
             h.text(id ? GADGETS[id].name : 'Patch Up', cx, c.y + c.h - 30, 24, id ? GADGETS[id].color : '#ff6a88');
             h.text(id ? GADGETS[id].blurb : 'Heal one heart.', cx, c.y + c.h - 50, 18, DIM, 1, 1, c.w - 24, false);
-            h.text(id ? `Owned: ${run.gadgets[id]}` : `${run.hp}/${run.maxHp} hearts`, cx, c.y + 72, 18, TXT);
+            h.text(id ? tr('Owned: {0}', run.gadgets[id]) : tr('{0}/{1} hearts', run.hp, run.maxHp), cx, c.y + 72, 18, TXT);
             if (this.button(h, money(price), cx, c.y + 34, c.w - 70, 44, GOLD, can, 22)) { run.cash -= price; if (id) run.gadgets[id]++; else run.hp++; store(this.save); this.snd.play('buy'); }
         });
         if (this.button(h, 'TO THE JOBS', 0, this.B + 56, 320, 70, MINT)) this.openContracts();
@@ -511,10 +518,10 @@ export class Main extends Component {
         const y = this.portrait ? 300 : 210;
         h.round(-330, y - 420, 660, 490, 24, INK, 0.88);
         h.text(o.won ? 'LEGEND!' : 'BUSTED!', 0, y + 8, 78, o.won ? GOLD : RED);
-        h.text(o.won ? 'The Midnight Diamond is yours. Time to retire.' : `Caught on heist ${run.stage + 1} of ${STAGES}`, 0, y - 60, 24, TXT);
+        h.text(o.won ? 'The Midnight Diamond is yours. Time to retire.' : tr('Caught on heist {0} of {1}', run.stage + 1, STAGES), 0, y - 60, 24, TXT);
         h.text(money(o.score), 0, y - 128, 56, GOLD);
         h.text(o.best ? 'New best haul!' : 'Total haul', 0, y - 178, 23, o.best ? MINT : DIM);
-        h.text(`+${o.rep} reputation    ${run.ghosts} unseen heists`, 0, y - 220, 23, '#c8a0ff');
+        h.text(tr('+{0} reputation    {1} unseen heists', o.rep, run.ghosts), 0, y - 220, 23, '#c8a0ff');
         if (this.button(h, 'SHARE SCORE', -155, y - 285, 280, 70, BLUE, true, 25)) this.share();
         if (this.button(h, 'HIDEOUT', 155, y - 285, 280, 70, '#c8a0ff', true, 25)) { this.go('hideout'); return; }
         if (this.button(h, 'PLAY AGAIN', -155, y - 370, 280, 70, GOLD, true, 25)) { this.startRun(!!run.daily); return; }
@@ -543,7 +550,7 @@ export class Main extends Component {
         if (w.messageT > 0) return w.message;
         if (w.c.stage > 1) return '';
         const p = w.p, touch = sys.isMobile;
-        if (w.time < 6) return touch ? 'Left thumb: push gently to sneak, fully to run' : 'WASD to run, hold Shift to sneak';
+        if (w.time < 6) return touch ? (this.save.lefty ? 'Right thumb: push gently to sneak, fully to run' : 'Left thumb: push gently to sneak, fully to run') : 'WASD to run, hold Shift to sneak';
         if (w.time < 11) return 'Follow the gold arrow. Stay out of the light cones';
         if (p.hidden) return 'Hidden! Wait for them to pass';
         if (w.victim) return 'Behind him: tap K.O.!';
@@ -565,8 +572,8 @@ export class Main extends Component {
         h.text(money(w.loot), L + 28, T - 91, 23, GOLD, 0);
         const unseen = p.hidden || p.ghost > 0, lit = p.lit > 0.34;
         h.round(L + 12, T - 160, 150, 40, 14, INK, 0.72);
-        h.circle(L + 34, T - 140, 9, unseen ? MINT : lit ? GOLD : '#6a7ad8');
-        h.text(unseen ? 'HIDDEN' : lit ? 'IN LIGHT' : 'IN SHADOW', L + 50, T - 140, 17, TXT, 0);
+        const he = isHebrew(); h.circle(L + (he ? 140 : 34), T - 140, 9, unseen ? MINT : lit ? GOLD : '#6a7ad8');
+        h.text(unseen ? 'HIDDEN' : lit ? 'IN LIGHT' : 'IN SHADOW', L + (he ? 122 : 50), T - 140, he ? 20 : 17, TXT, he ? 2 : 0);
         // Pause
         h.circle(R - 48, T - 46, 32, INK, 0.72); h.rect(R - 58, T - 59, 7, 26, TXT); h.rect(R - 45, T - 59, 7, 26, TXT);
         if (this.hot(R - 96, T - 96, 96, 96)) { this.paused = true; this.st = 0; this.snd.play('tap'); }
@@ -574,11 +581,11 @@ export class Main extends Component {
         const gy = this.portrait ? T - 190 : T - 36, gt = w.goalText(), gw = 60 + gt.length * 12.5;
         h.round(-gw / 2, gy - 22, gw, 44, 15, INK, 0.72);
         h.text(gt, 0, gy, 22, w.bagged ? MINT : TXT);
-        if (w.alarm > 0) { const a = 0.75 + 0.25 * Math.sin(this.t * 12); h.round(-130, gy - 72, 260, 42, 14, '#b81f36', a); h.text(`ALARM  ${Math.ceil(w.alarm)}s`, 0, gy - 51, 23, '#ffffff'); } else if (w.offline > 0) { h.round(-130, gy - 72, 260, 42, 14, '#1f6b5c', 0.85); h.text(`SECURITY OFF ${Math.ceil(w.offline)}s`, 0, gy - 51, 20, '#ffffff'); }
+        if (w.alarm > 0) { const a = 0.75 + 0.25 * Math.sin(this.t * 12); h.round(-130, gy - 72, 260, 42, 14, '#b81f36', a); h.text(tr('ALARM  {0}s', Math.ceil(w.alarm)), 0, gy - 51, 23, '#ffffff'); } else if (w.offline > 0) { h.round(-130, gy - 72, 260, 42, 14, '#1f6b5c', 0.85); h.text(tr('SECURITY OFF {0}s', Math.ceil(w.offline)), 0, gy - 51, 20, '#ffffff'); }
         // Goal arrow around the thief
         const g = w.goal(), gd = dist(g.x, g.y, p.x, p.y);
         if (gd > 2.2) { const a = Math.atan2(g.y - p.y, g.x - p.x), o = wv.root.position, r = 92 + Math.sin(this.t * 5) * 5; h.at(o.x + p.x * 64 + Math.cos(a) * r, o.y + p.y * 64 + Math.sin(a) * r, a, 1); h.poly([17, 0, -9, 12, -3, 0, -9, -12], w.bagged ? MINT : GOLD, 0.9); h.reset(); }
-        const hint = this.hint(w);
+        const hint = tr(this.hint(w));
         if (hint) { const y = this.portrait ? this.B + 430 : this.B + 40, wd = Math.min(this.W - 30, 50 + hint.length * 12); h.round(-wd / 2, y - 24, wd, 48, 16, INK, 0.8); h.text(hint, 0, y, 21, '#fff4d0'); }
         // Joystick
         const j = this.joy(), s = this.save.lefty ? -1 : 1, jx = j ? j.sx : (s > 0 ? L : R) + s * 160, jy = j ? j.sy : this.B + 160;

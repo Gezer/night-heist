@@ -50,6 +50,11 @@ The **Daily Heist** is identical for everybody on the same date, so hauls can be
 
 Sound is generated with Web Audio, so native Android/iOS builds are silent until audio clips are added. The web version has full sound.
 
+## Languages
+
+Hebrew is the default, with right-to-left menus. A button on the title screen switches to English.
+All texts live in `assets/scripts/i18n.ts`; `npm test` fails if a translation is missing.
+
 ## Code map
 
 | File | Role |

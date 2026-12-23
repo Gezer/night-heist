@@ -1,4 +1,5 @@
 import { sys } from 'cc';
+import { Lang } from './i18n';
 import { Run, UPGRADE_IDS, UpgradeId } from './data';
 
 const KEY = 'night-heist-v1';
@@ -14,12 +15,13 @@ export interface Save {
     sound: boolean;
     music: boolean;
     lefty: boolean;
+    lang: Lang;
     hints: Record<string, boolean>;
     run: Run | null;
 }
 
 export function loadSave(): Save {
-    const s: Save = { rep: 0, up: {} as Record<UpgradeId, number>, best: 0, wins: 0, runs: 0, bestStage: 0, daily: {}, sound: true, music: true, lefty: false, hints: {}, run: null };
+    const s: Save = { rep: 0, up: {} as Record<UpgradeId, number>, best: 0, wins: 0, runs: 0, bestStage: 0, daily: {}, sound: true, music: true, lefty: false, lang: 'he', hints: {}, run: null };
     try {
         const raw = sys.localStorage.getItem(KEY);
         if (raw) Object.assign(s, JSON.parse(raw));

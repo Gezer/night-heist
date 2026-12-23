@@ -23,6 +23,6 @@
     "serve:lan": "node tools/serve.mjs --lan",
     "start": "npm run build && npm run serve",
     "typecheck": "tsc -p .",
-    "test": "npm run typecheck && esbuild tests/sim.ts --bundle --platform=node --outfile=.cache/sim.cjs --log-level=warning && node .cache/sim.cjs"
+    "test": "npm run typecheck && esbuild tests/i18n.ts --bundle --platform=node --outfile=.cache/i18n.cjs --log-level=warning && node .cache/i18n.cjs && esbuild tests/sim.ts --bundle --platform=node --outfile=.cache/sim.cjs --log-level=warning && node .cache/sim.cjs"
   }
 }

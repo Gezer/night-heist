@@ -6,7 +6,7 @@ import shaders from '../tools/shaders.json';
 
 declare const MAIN_CLASS_ID: string;
 const boot = document.getElementById('boot')!;
-const fail = (e: unknown) => { console.error(e); boot.style.display = 'flex'; boot.textContent = 'This device could not start the game. Try updating your browser.'; };
+const fail = (e: unknown) => { console.error(e); boot.style.display = 'flex'; boot.textContent = 'המשחק לא הצליח לעלות. נסו לעדכן את הדפדפן.'; };
 
 // The editor normally supplies the engine's built-in 2D materials.
 function materials() {

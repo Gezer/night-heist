@@ -1,5 +1,6 @@
 import { Contract, ENEMIES, EnemyDef, EnemyId, GADGET_IDS, GadgetId, MODS, PerkId, Run, STAGES, enemyRoster } from './data';
 import { Item, Level, T, generate } from './level';
+import { tr } from './i18n';
 import { angDiff, clamp, dist, lerp, mulberry, pick, Rng, turnTo } from './util';
 
 export type GState = 'patrol' | 'suspicious' | 'investigate' | 'chase' | 'search' | 'stunned' | 'ko';
@@ -114,9 +115,9 @@ export class World {
     }
 
     sfx(name: string, x = this.p.x, y = this.p.y) { this.events.push({ t: 'sfx', name, x, y }); }
-    text(name: string, x: number, y: number, color = '#ffffff') { this.events.push({ t: 'text', name, x, y, color }); }
+    text(name: string, x: number, y: number, color = '#ffffff') { this.events.push({ t: 'text', name: tr(name), x, y, color }); }
     burst(x: number, y: number, color: string) { this.events.push({ t: 'burst', name: '', x, y, color }); }
-    say(m: string, t = 3) { this.message = m; this.messageT = t; }
+    say(m: string, t = 3) { this.message = tr(m); this.messageT = t; }
 
     // ------------------------------------------------------------ objective helpers
     objectiveItems(): Item[] {
@@ -140,12 +141,12 @@ export class World {
     }
 
     goalText(): string {
-        if (this.bagged) return 'Get back to the van!';
+        if (this.bagged) return tr('Get back to the van!');
         const t = this.terminals();
         const left = t.filter((i) => !i.done).length;
-        if (left) return `Hack the terminals  ${t.length - left}/${t.length}`;
-        if (this.c.objective === 'artifacts') { const a = this.objectiveItems(); return `Steal the artifacts  ${a.filter((i) => i.done).length}/${a.length}`; }
-        return `Crack the safe: ${this.lv.theme.prize}`;
+        if (left) return tr('Hack the terminals  {0}/{1}', t.length - left, t.length);
+        if (this.c.objective === 'artifacts') { const a = this.objectiveItems(); return tr('Steal the artifacts  {0}/{1}', a.filter((i) => i.done).length, a.length); }
+        return tr('Crack the safe: {0}', tr(this.lv.theme.prize));
     }
 
     // ------------------------------------------------------------ noise and alarm
@@ -464,7 +465,7 @@ export class World {
         if (items.every((i) => i.done)) {
             this.bagged = true;
             this.sfx('jackpot');
-            this.say(`Got it: ${this.lv.theme.prize}. Now get out!`, 4);
+            this.say(tr('Got it: {0}. Now get out!', tr(this.lv.theme.prize)), 4);
             this.text('JACKPOT', t.x, t.y, '#ffd45e');
             // The place wakes up a little once the prize is gone.
             this.noise(t.x, t.y, 5 + this.c.stage * 0.4);
@@ -801,7 +802,7 @@ export class World {
         const bonus = [
             { name: 'Ghost: never spotted', on: ghost, v: Math.round(base * 0.35) },
             { name: 'Clean hands: no takedowns', on: clean, v: Math.round(base * 0.12) },
-            { name: `Speedy: under ${par}s`, on: fast, v: Math.round(base * 0.18) },
+            { name: tr('Speedy: under {0}s', par), on: fast, v: Math.round(base * 0.18) },
             { name: 'Everything must go: all loot', on: full, v: Math.round(base * 0.2) },
         ];
         return { ghost, base, loot: this.loot, bonus, total: base + this.loot + bonus.reduce((a, b) => a + (b.on ? b.v : 0), 0) };
