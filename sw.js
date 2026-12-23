@@ -1,5 +1,5 @@
 // Offline play. Network first, so a new version shows up as soon as there is a connection.
-const CACHE = 'night-heist-1798055576426';
+const CACHE = 'night-heist-1798056007787';
 const FILES = ['./', 'index.html', 'game.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('night-heist-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });
