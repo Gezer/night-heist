@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+library/
+temp/
+local/
+build/
+profiles/
+native/
+.DS_Store
+dist/

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2018", "module": "ESNext", "moduleResolution": "Node", "strict": true, "noEmit": true, "skipLibCheck": true,
+    "experimentalDecorators": true, "lib": ["ES2019", "DOM"], "types": ["./node_modules/@cocos/creator-types/engine"], "isolatedModules": true, "useDefineForClassFields": false
+  },
+  "include": ["assets/scripts/**/*.ts"]
+}

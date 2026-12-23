@@ -1,0 +1,28 @@
+{
+  "name": "night-heist",
+  "version": "0.1.0",
+  "private": true,
+  "creator": {
+    "version": "3.8.8"
+  },
+  "uuid": "6f1b7a52-3c0e-4d0e-9a54-51c2f0a7d3e1",
+  "devDependencies": {
+    "@cocos/ccbuild": "^2.3.26",
+    "@cocos/creator-types": "^3.8.8",
+    "esbuild": "^0.28.2",
+    "glsl-parser": "^2.0.1",
+    "glsl-tokenizer": "^2.1.5",
+    "js-yaml": "^3.15.3",
+    "tslib": "^2.9.1",
+    "typescript": "5.9"
+  },
+  "scripts": {
+    "setup": "node tools/setup.mjs",
+    "build": "node tools/build-web.mjs",
+    "serve": "node tools/serve.mjs",
+    "serve:lan": "node tools/serve.mjs --lan",
+    "start": "npm run build && npm run serve",
+    "typecheck": "tsc -p .",
+    "test": "npm run typecheck && esbuild tests/sim.ts --bundle --platform=node --outfile=.cache/sim.cjs --log-level=warning && node .cache/sim.cjs"
+  }
+}
