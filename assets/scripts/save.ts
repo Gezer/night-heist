@@ -1,8 +1,14 @@
 import { sys } from 'cc';
 import { Lang } from './i18n';
-import { CHAPTERS, ENEMIES, EnemyId, GADGETS, GADGET_IDS, GadgetId, Loadout, PERKS, PerkId, Run, STAGES, THEMES, MODS, UPGRADES, UPGRADE_IDS, UpgradeId } from './data';
+import { LEVELS } from './levels';
+import { ENEMIES, EnemyId, GADGETS, GADGET_IDS, GadgetId, Loadout, PERKS, PerkId, Run, STAGES, THEMES, MODS, UPGRADES, UPGRADE_IDS, UpgradeId } from './data';
 
-const KEY = 'night-heist-v1';
+/** Never change this name: it is where every player's progress is. */
+export const KEY = 'night-heist-v1';
+/** Goes up when stored data changes its meaning. Then add a step to UPGRADE_STEPS, and a sample save to tests/saves. */
+export const VERSION = 1;
+/** UPGRADE_STEPS[n] turns stored data of version n into version n + 1, for example after renaming a trick. */
+export const UPGRADE_STEPS: Record<number, (raw: Record<string, any>) => void> = {};
 
 export interface Stats { seconds: number; heists: number; busted: number; unseen: number; clean: number; swept: number; kos: number; spotted: number; alarms: number; gadgets: number; loot: number; style: number; moves: number; hidden: number; rep: number; triple: number; days: number }
 
@@ -34,12 +40,16 @@ export interface Save {
     lastDaily: string;
     reduced: boolean;
     vibrate: boolean;
+    owned: Record<string, boolean>; // 'perk:soles', 'outfit:noir'... once earned, never taken away by new rules
+    born: number; // when this progress was started, tells a reset from old data in another tab
+    /** Stored data this version does not know, from a newer version or about removed levels. Written back untouched. */
+    rest: Record<string, any>;
 }
 
 export function freshSave(): Save {
     return {
         rep: 0, up: {} as Record<UpgradeId, number>, best: 0, wins: 0, runs: 0, bestStage: 0, daily: {}, sound: true, music: true, lefty: false, lang: 'he', hints: {}, run: null, stars: {}, times: {}, load: { perks: [], gadgets: ['coin'] }, outfit: 'classic', badges: {}, story: {},
-        skipped: {}, fails: {}, met: {}, stats: { seconds: 0, heists: 0, busted: 0, unseen: 0, clean: 0, swept: 0, kos: 0, spotted: 0, alarms: 0, gadgets: 0, loot: 0, style: 0, moves: 0, hidden: 0, rep: 0, triple: 0, days: 0 }, lastDaily: '', reduced: false, vibrate: true,
+        skipped: {}, fails: {}, met: {}, stats: { seconds: 0, heists: 0, busted: 0, unseen: 0, clean: 0, swept: 0, kos: 0, spotted: 0, alarms: 0, gadgets: 0, loot: 0, style: 0, moves: 0, hidden: 0, rep: 0, triple: 0, days: 0 }, lastDaily: '', reduced: false, vibrate: true, owned: {}, born: 0, rest: {},
     };
 }
 
@@ -64,23 +74,67 @@ function cleanRun(r: any): Run | null {
     return run;
 }
 
+const timeKey = (d: { key: number; rev: number }) => (d.rev > 1 ? d.key + '.' + d.rev : String(d.key));
+const BY_LEVEL = ['stars', 'times', 'skipped', 'fails'];
+
+/** Everything in stored data that this version has no place for. */
+function strangers(raw: Record<string, any>): Record<string, any> {
+    const known = freshSave() as unknown as Record<string, unknown>, out: Record<string, any> = {}, mine: Record<string, boolean> = {};
+    for (const d of LEVELS) mine[d.key] = mine[timeKey(d)] = true;
+    for (const k in raw) if (!has(known, k)) out[k] = raw[k];
+    for (const k of BY_LEVEL.concat('up', 'met')) if (isObj(raw[k])) for (const q in raw[k]) if (!(k === 'up' ? has(UPGRADES, q) : k === 'met' ? has(ENEMIES, q) : mine[q])) (out[k] = out[k] || {})[q] = raw[k][q];
+    return out;
+}
+
+/** The stored form: levels by their permanent number, plus whatever other versions left there. */
+export function writeSave(s: Save): Record<string, any> {
+    const { rest, ...own } = s, out: Record<string, any> = { v: VERSION, ...rest, ...own };
+    for (const k of BY_LEVEL) {
+        const from = (s as any)[k], to = (out[k] = { ...(rest[k] || {}) });
+        for (const d of LEVELS) if (from[d.id] !== undefined) to[k === 'times' ? timeKey(d) : d.key] = from[d.id];
+    }
+    out.up = { ...(rest.up || {}), ...s.up };
+    out.met = { ...(rest.met || {}), ...s.met };
+    return out;
+}
+
+/** Takes over progress made elsewhere, for example in the browser while the home screen game was open too. Nothing earned gets lost. */
+export function merge(s: Save, o: Save) {
+    if (o.born > s.born) { Object.assign(s, o); return; } // progress was reset there
+    if (o.born < s.born) return;
+    if (o.runs > s.runs) s.run = o.run;
+    for (const k of ['rep', 'best', 'wins', 'runs', 'bestStage'] as const) s[k] = Math.max(s[k], o[k]);
+    for (const u of UPGRADE_IDS) s.up[u] = Math.max(s.up[u], o.up[u]);
+    for (const k in s.stats) s.stats[k as keyof Stats] = Math.max(s.stats[k as keyof Stats], o.stats[k as keyof Stats]);
+    for (const k in o.stars) s.stars[k] = (s.stars[k] || 0) | o.stars[k];
+    for (const k in o.times) s.times[k] = Math.min(s.times[k] || 1e9, o.times[k]);
+    for (const k in o.daily) s.daily[k] = Math.max(s.daily[k] || 0, o.daily[k]);
+    for (const k of ['hints', 'badges', 'story', 'owned', 'skipped', 'met'] as const) Object.assign(s[k], o[k]);
+    if (o.lastDaily > s.lastDaily) s.lastDaily = o.lastDaily;
+    s.rest = { ...o.rest, ...s.rest };
+}
+
 /** Copies everything usable from stored data onto a fresh save. Damaged fields fall back to their defaults, one by one. */
 export function readSave(raw: unknown): Save {
     const s = freshSave();
     for (const u of UPGRADE_IDS) s.up[u] = 0;
-    if (!isObj(raw)) return s;
+    if (!isObj(raw)) { s.born = Date.now(); return s; }
+    const from = num(raw.v, 1);
+    for (let v = from; v < VERSION; v++) if (UPGRADE_STEPS[v]) UPGRADE_STEPS[v](raw);
+    s.rest = strangers(raw);
+    s.rest.v = Math.max(from, VERSION);
+    s.born = num(raw.born, 0, 1e15);
     for (const k of ['rep', 'best', 'wins', 'runs', 'bestStage'] as const) s[k] = num(raw[k]);
     for (const k of ['sound', 'music', 'lefty', 'reduced', 'vibrate'] as const) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (raw.lang === 'en' || raw.lang === 'he') s.lang = raw.lang;
     if (typeof raw.outfit === 'string') s.outfit = raw.outfit;
     if (typeof raw.lastDaily === 'string') s.lastDaily = raw.lastDaily;
     if (isObj(raw.up)) for (const u of UPGRADE_IDS) s.up[u] = Math.floor(num(raw.up[u], 0, UPGRADES[u].max));
-    for (const k of ['hints', 'badges', 'story'] as const) if (isObj(raw[k])) for (const q in raw[k]) if (raw[k][q]) s[k][q] = true;
+    for (const k of ['hints', 'badges', 'story', 'owned'] as const) if (isObj(raw[k])) for (const q in raw[k]) if (raw[k][q]) s[k][q] = true;
     if (isObj(raw.daily)) for (const q in raw.daily) if (typeof raw.daily[q] === 'number') s.daily[q] = num(raw.daily[q]);
-    const last = CHAPTERS.length * 10;
-    const byLevel = (o: any, f: (id: number, v: any) => void) => { if (isObj(o)) for (const q in o) { const id = Number(q); if (id >= 1 && id <= last && Math.floor(id) === id) f(id, o[q]); } };
+    const byLevel = (o: any, f: (id: number, v: any) => void, times = false) => { if (isObj(o)) for (const d of LEVELS) { const v = o[times ? timeKey(d) : d.key]; if (v !== undefined) f(d.id, v); } };
     byLevel(raw.stars, (id, v) => { const b = Math.floor(num(v, 0, 7)); if (b) s.stars[id] = b | 1; });
-    byLevel(raw.times, (id, v) => { if (num(v) > 0) s.times[id] = num(v); });
+    byLevel(raw.times, (id, v) => { if (num(v) > 0) s.times[id] = num(v); }, true);
     byLevel(raw.skipped, (id, v) => { if (v) s.skipped[id] = true; });
     byLevel(raw.fails, (id, v) => { if (num(v) > 0) s.fails[id] = Math.floor(num(v)); });
     if (isObj(raw.load)) { if (Array.isArray(raw.load.perks)) s.load.perks = raw.load.perks.filter((p: any): p is PerkId => has(PERKS, p)); if (Array.isArray(raw.load.gadgets)) s.load.gadgets = raw.load.gadgets.filter((g: any): g is GadgetId => has(GADGETS, g)); }
@@ -90,12 +144,24 @@ export function readSave(raw: unknown): Save {
     return s;
 }
 
+const get = (k: string) => { try { return sys.localStorage.getItem(k); } catch (e) { return null; } };
+const put = (k: string, v: string) => { try { sys.localStorage.setItem(k, v); } catch (e) { /* private browsing or full */ } };
+const parse = (t: string | null): unknown => { try { return JSON.parse(t || 'null'); } catch (e) { return null; } };
+let last: string | null = null; // what this page read or wrote last
+
 export function loadSave(): Save {
-    let raw: unknown = null, text: string | null = null;
-    try { text = sys.localStorage.getItem(KEY); raw = JSON.parse(text || 'null'); } catch (e) { if (text) try { sys.localStorage.setItem(KEY + '-damaged', text); } catch (e2) { /* storage unavailable */ } }
-    return readSave(raw);
+    last = get(KEY);
+    const raw = parse(last);
+    if (isObj(raw)) { put(KEY + '-backup', last!); return readSave(raw); }
+    if (last) put(KEY + '-damaged', last);
+    return readSave(parse(get(KEY + '-backup')));
 }
 
-export function store(s: Save) {
-    try { sys.localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ }
+/** Picks up progress another tab has stored meanwhile. */
+export function refresh(s: Save) { const now = get(KEY); if (now === last) return; const raw = parse(now); last = now; if (isObj(raw)) merge(s, readSave(raw)); }
+
+export function store(s: Save, over = false) {
+    if (over) put(KEY + '-backup', ''); else refresh(s);
+    last = JSON.stringify(writeSave(s));
+    put(KEY, last);
 }

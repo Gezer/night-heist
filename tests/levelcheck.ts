@@ -202,13 +202,13 @@ if (mode === 'dump') {
         if (only.length && only.indexOf(d.id) < 0) continue;
         let best = -1e9, line = '';
         for (let k = 0; k < tries && Date.now() < end; k++) {
-            const seed = d.id * 10000 + k, c = levelContract({ ...d, seed });
+            const seed = d.key * 10000 + k, c = levelContract({ ...d, seed });
             let lv: Level;
             try { lv = generate(c); } catch (e) { continue; }
             const j = judge(c, lv), v = j.bad.length ? -1000 - j.bad.length : j.score;
-            if (v > best) { best = v; seeds[d.id - 1] = seed; pars[d.id - 1] = j.par; line = `${j.score.toFixed(0)} seen ${(j.mean * 100).toFixed(0)}/${(j.most * 100).toFixed(0)} par ${j.par} ${j.bad.concat(j.dull).join('; ')}`; }
+            if (v > best) { best = v; seeds[d.key - 1] = seed; pars[d.key - 1] = j.par; line = `${j.score.toFixed(0)} seen ${(j.mean * 100).toFixed(0)}/${(j.most * 100).toFixed(0)} par ${j.par} ${j.bad.concat(j.dull).join('; ')}`; }
         }
-        console.log(String(d.id).padStart(3), d.plan.padEnd(8), d.objective.padEnd(10), seeds[d.id - 1], line);
+        console.log(String(d.id).padStart(3), d.plan.padEnd(8), d.objective.padEnd(10), seeds[d.key - 1], line);
     }
     if (args.indexOf('write') >= 0) {
         const file = 'assets/scripts/levels.ts', rows = (a: number[]) => { let s = ''; for (let i = 0; i < a.length; i += 10) s += '    ' + a.slice(i, i + 10).join(', ') + ',\n'; return s; };

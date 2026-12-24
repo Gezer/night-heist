@@ -8,7 +8,7 @@ import { clamp, money } from '../util';
 import { LAW, enemyArt, thiefArt } from './art';
 import { star } from './icons';
 import { BLUE, DIM, GOLD, Kit, LILAC, LINE, MINT, PANEL, PINK, RED, Scroller, TXT } from './kit';
-import { BADGES, LAST, OUTFITS, award, finished, totalStars } from './progress';
+import { BADGES, LAST, OUTFITS, hasOutfit, award, finished, totalStars } from './progress';
 
 const roll = new Scroller();
 let rollOf = '';
@@ -53,7 +53,7 @@ export function drawOutfits(m: Main) {
     if (ui.tabs(h, ['UPGRADES', 'OUTFITS'], 1, ty, TABW(ui)) === 0) { m.go('hideout'); return; }
     star(h, 40, ty - 76, 17, true); h.text(String(have), 14, ty - 77, 30, GOLD, 2);
     ui.grid(OUTFITS.length, p ? 2 : 4, ty - 108, ui.B + 24, p ? 330 : 350, 280, 16).forEach((c, i) => {
-        const o = OUTFITS[i], open = have >= o.stars, on = s.outfit === o.id, cx = c.x + c.w / 2, top = c.y + c.h, r = Math.min(74, c.h * 0.3), cy = top - r - 18, down = ui.pressed(c.x, c.y, c.w, c.h);
+        const o = OUTFITS[i], open = hasOutfit(s, o), on = s.outfit === o.id, cx = c.x + c.w / 2, top = c.y + c.h, r = Math.min(74, c.h * 0.3), cy = top - r - 18, down = ui.pressed(c.x, c.y, c.w, c.h);
         ui.panel(h, c.x, c.y, c.w, c.h, on ? GOLD : open ? mix(o.color, PANEL, 0.45) : LINE, down ? '#262c4e' : PANEL);
         h.circle(cx, cy, r, mix(o.color, '#0b0d1c', 0.78)); h.circle(cx, cy, r * 0.8, mix(o.color, '#0b0d1c', 0.68));
         thiefArt(h, cx, cy, Math.PI / 2 + Math.sin(ui.t * 0.8 + i) * 0.5, r / 34, o.id, on ? ui.t * 6 : 0, ui.t);

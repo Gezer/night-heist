@@ -265,7 +265,9 @@ export const STAR_GOALS: Record<StarGoal, { name: string }> = {
 export type Plan = 'rooms' | 'ring' | 'hall' | 'wings' | 'maze' | 'court' | 'tower' | 'corridor';
 
 export interface LevelDef {
-    id: number; // 1..100
+    id: number; // place in the campaign, 1..100: may change when levels move
+    key: number; // permanent number, used in saves
+    rev: number; // grows when the level became a different job
     chapter: number; // 1..10
     name: string; // English source text
     theme: string;

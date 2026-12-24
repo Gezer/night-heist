@@ -14,7 +14,7 @@ const ok = (v: boolean, m: string) => { checks++; if (!v) fail.push(m); };
 const DT = 1 / 60;
 const idle = (o: Partial<Input> = {}): Input => ({ mx: 0, my: 0, action: false, actionDown: false, dash: false, gadget: false, ...o });
 
-const def = (o: Partial<LevelDef>): LevelDef => ({ id: 1, chapter: 1, name: '', theme: 'bank', objective: 'safe', mod: 'none', seed: 5, plan: 'rooms', w: 26, h: 21, roster: ['guard'], cams: 0, lasers: 0, spots: 0, plates: 0, lit: 0.68, par: 70, goals: ['ghost', 'fast'], ...o });
+const def = (o: Partial<LevelDef>): LevelDef => ({ id: 1, key: 1, rev: 1, chapter: 1, name: '', theme: 'bank', objective: 'safe', mod: 'none', seed: 5, plan: 'rooms', w: 26, h: 21, roster: ['guard'], cams: 0, lasers: 0, spots: 0, plates: 0, lit: 0.68, par: 70, goals: ['ghost', 'fast'], ...o });
 /** Puts the special item of the objective where the safe is, for generators that do not do it themselves. */
 function inject(w: World): World {
     const type = ({ heavy: 'statue', rescue: 'cell' } as Record<string, ItemType>)[w.c.objective];

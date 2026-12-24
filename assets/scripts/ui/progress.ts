@@ -7,19 +7,21 @@ import type { World } from '../world';
 export const LAST = LEVELS.length;
 export const finished = (s: Save, id: number) => ((s.stars[id] || 0) & 1) > 0;
 export const passed = (s: Save, id: number) => finished(s, id) || !!s.skipped[id];
-export const unlocked = (s: Save, id: number) => id <= 1 || passed(s, id - 1);
+/** The furthest level behind the player. Levels added or moved before it never lock anything again. */
+const furthest = (s: Save) => { for (let i = LAST; i > 0; i--) if (passed(s, i)) return i; return 0; };
+export const unlocked = (s: Save, id: number) => id <= furthest(s) + 1;
 export const bits = (v: number) => (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1);
 export const starsOf = (s: Save, id: number) => bits(s.stars[id] || 0);
 export function chapterStars(s: Save, ch: number) { let n = 0; for (let i = 1; i <= LEVELS_PER_CHAPTER; i++) n += starsOf(s, (ch - 1) * LEVELS_PER_CHAPTER + i); return n; }
 export function totalStars(s: Save) { let n = 0; for (const k in s.stars) n += bits(s.stars[k]); return n; }
 export function doneCount(s: Save) { let n = 0; for (let i = 1; i <= LAST; i++) if (passed(s, i)) n++; return n; }
 /** The next level to play. */
-export function current(s: Save) { for (let i = 1; i <= LAST; i++) if (!passed(s, i)) return i; for (let i = 1; i <= LAST; i++) if (!finished(s, i)) return i; return LAST; }
+export function current(s: Save) { const f = furthest(s); if (f < LAST) return f + 1; for (let i = 1; i <= LAST; i++) if (!passed(s, i)) return i; for (let i = 1; i <= LAST; i++) if (!finished(s, i)) return i; return LAST; }
 export const chapterOf = (id: number) => CHAPTERS[Math.min(CHAPTERS.length - 1, Math.floor((id - 1) / LEVELS_PER_CHAPTER))];
 export const isBoss = (id: number) => id % LEVELS_PER_CHAPTER === 0;
 
-export const hasPerk = (s: Save, p: PerkId) => PERK_UNLOCK[p] === 0 || passed(s, PERK_UNLOCK[p]);
-export const hasGadget = (s: Save, g: GadgetId) => GADGET_UNLOCK[g] === 0 || passed(s, GADGET_UNLOCK[g]);
+export const hasPerk = (s: Save, p: PerkId) => !!s.owned['perk:' + p] || PERK_UNLOCK[p] === 0 || passed(s, PERK_UNLOCK[p]);
+export const hasGadget = (s: Save, g: GadgetId) => !!s.owned['gadget:' + g] || GADGET_UNLOCK[g] === 0 || passed(s, GADGET_UNLOCK[g]);
 export const PERKS_BY_LEVEL = PERK_IDS.slice().sort((a, b) => PERK_UNLOCK[a] - PERK_UNLOCK[b]);
 export const GADGETS_BY_LEVEL = GADGET_IDS.slice().sort((a, b) => GADGET_UNLOCK[a] - GADGET_UNLOCK[b]);
 
@@ -37,6 +39,13 @@ export const OUTFITS: Outfit[] = [
     { id: 'classic', name: 'Classic Stripes', stars: 0, color: '#f2f0ff' }, { id: 'noir', name: 'Film Noir', stars: 15, color: '#9aa4b8' }, { id: 'ninja', name: 'Shadow Ninja', stars: 40, color: '#ff5a68' }, { id: 'santa', name: 'Sneaky Santa', stars: 75, color: '#ff7a6a' },
     { id: 'neon', name: 'Neon Runner', stars: 110, color: '#5cf2e0' }, { id: 'ghost', name: 'The Ghost', stars: 150, color: '#d8e6ff' }, { id: 'gold', name: 'Pure Gold', stars: 200, color: '#ffd45e' }, { id: 'royal', name: 'Royal Highness', stars: 270, color: '#c8a0ff' },
 ];
+export const hasOutfit = (s: Save, o: Outfit) => !!s.owned['outfit:' + o.id] || totalStars(s) >= o.stars;
+/** Writes down everything the player has earned, so that later changes to the rules cannot take it back. */
+export function claim(s: Save) {
+    for (const p of PERK_IDS) if (hasPerk(s, p)) s.owned['perk:' + p] = true;
+    for (const g of GADGET_IDS) if (hasGadget(s, g)) s.owned['gadget:' + g] = true;
+    for (const o of OUTFITS) if (hasOutfit(s, o)) s.owned['outfit:' + o.id] = true;
+}
 export const canBuy = (s: Save) => UPGRADE_IDS.some((u) => s.up[u] < UPGRADES[u].max && s.rep >= UPGRADES[u].cost[s.up[u]]);
 
 export type Unlock = { kind: 'perk'; id: PerkId; worn: boolean } | { kind: 'gadget'; id: GadgetId; worn: boolean } | { kind: 'perkSlot' | 'gadgetSlot'; id: string; worn: boolean } | { kind: 'outfit'; id: string; worn: boolean };
@@ -74,15 +83,16 @@ export function repFor(s: Save, id: number, first: boolean, fresh: number): numb
 function newThings(s: Save, before: number, starsBefore: number, id: number): Unlock[] {
     const out: Unlock[] = [], n = doneCount(s), load = loadoutOf(s);
     if (n > before) {
-        for (const p of PERKS_BY_LEVEL) if (PERK_UNLOCK[p] === id) { const worn = load.perks.length < perkSlots(n); if (worn) load.perks.push(p); out.push({ kind: 'perk', id: p, worn }); }
-        for (const g of GADGETS_BY_LEVEL) if (GADGET_UNLOCK[g] === id) { const worn = load.gadgets.length < gadgetSlots(n); if (worn) load.gadgets.push(g); out.push({ kind: 'gadget', id: g, worn }); }
+        for (const p of PERKS_BY_LEVEL) if (PERK_UNLOCK[p] === id && !s.owned['perk:' + p]) { const worn = load.perks.length < perkSlots(n); if (worn) load.perks.push(p); out.push({ kind: 'perk', id: p, worn }); }
+        for (const g of GADGETS_BY_LEVEL) if (GADGET_UNLOCK[g] === id && !s.owned['gadget:' + g]) { const worn = load.gadgets.length < gadgetSlots(n); if (worn) load.gadgets.push(g); out.push({ kind: 'gadget', id: g, worn }); }
         // A new slot that something new went straight into needs no card of its own.
         if (perkSlots(n) > perkSlots(before) && !out.some((u) => u.kind === 'perk' && u.worn)) out.push({ kind: 'perkSlot', id: '', worn: false });
         if (gadgetSlots(n) > gadgetSlots(before) && !out.some((u) => u.kind === 'gadget' && u.worn)) out.push({ kind: 'gadgetSlot', id: '', worn: false });
         s.load = load;
     }
     const now = totalStars(s);
-    for (const o of OUTFITS) if (o.stars > starsBefore && o.stars <= now) out.push({ kind: 'outfit', id: o.id, worn: false });
+    for (const o of OUTFITS) if (o.stars > starsBefore && o.stars <= now && !s.owned['outfit:' + o.id]) out.push({ kind: 'outfit', id: o.id, worn: false });
+    claim(s);
     return out;
 }
 
@@ -134,7 +144,7 @@ export const BADGES: Badge[] = [
     { id: 'daily', name: 'Regular Customer', blurb: 'Play the daily heist on 5 different days.', icon: 'calendar', color: '#7fc8ff', need: 5, have: (s) => s.stats.days },
     { id: 'law', name: 'Most Wanted', blurb: 'Meet every kind of law enforcement.', icon: 'shield', color: '#6b9bff', need: ALL.length, have: (s) => ALL.filter((e) => s.met[e]).length },
     { id: 'home', name: 'Home Improvement', blurb: 'Buy every upgrade in the hideout.', icon: 'home', color: '#e8c48a', need: UPGRADE_IDS.reduce((a, u) => a + UPGRADES[u].max, 0), have: (s) => UPGRADE_IDS.reduce((a, u) => a + s.up[u], 0) },
-    { id: 'dress', name: 'Dressed to Steal', blurb: 'Unlock every outfit.', icon: 'hanger', color: '#ff9ad0', need: OUTFITS.length, have: (s) => { const n = totalStars(s); return OUTFITS.filter((o) => n >= o.stars).length; } },
+    { id: 'dress', name: 'Dressed to Steal', blurb: 'Unlock every outfit.', icon: 'hanger', color: '#ff9ad0', need: OUTFITS.length, have: (s) => OUTFITS.filter((o) => hasOutfit(s, o)).length },
 ];
 /** Hands out badges that have just been earned. */
 export function award(s: Save, f: Facts | null, fails: number): Badge[] {

@@ -5,7 +5,7 @@ import { Painter, child } from './draw';
 import { isHebrew, setLang, tr } from './i18n';
 import { levelById } from './levels';
 import { WorldView } from './render';
-import { Save, freshSave, loadSave, store } from './save';
+import { Save, freshSave, loadSave, refresh, store } from './save';
 import { SCENES } from './story';
 import { drawBadges, drawCops, drawHelp, drawHideout, drawOutfits, drawStats } from './ui/meta';
 import { Backdrop } from './ui/backdrop';
@@ -16,7 +16,7 @@ import { GOLD, INK, Kit, MINT, RED, TXT, outCubic } from './ui/kit';
 import { LevelMap } from './ui/map';
 import { drawContracts, drawNightResult, drawOver, drawPerks, drawShop } from './ui/night';
 import { Pen } from './ui/pen';
-import { Badge, Facts, LAST, Report, award, chapterOf, countHeist, current, factsOf, isBoss, loadoutOf, loseLevel, skipLevel, unlocked, winLevel } from './ui/progress';
+import { Badge, Facts, LAST, Report, award, chapterOf, claim, countHeist, current, factsOf, isBoss, loadoutOf, loseLevel, skipLevel, unlocked, winLevel } from './ui/progress';
 import { Result, drawFail } from './ui/result';
 import { Scene } from './ui/scene';
 import { drawNight, drawSettings, drawTitle } from './ui/title';
@@ -67,6 +67,7 @@ export class Main extends Component {
 
     onLoad() {
         this.save = loadSave();
+        claim(this.save);
         setLang(this.save.lang);
         this.snd = new Sound();
         const still = new Painter(this.node, 'city');
@@ -91,7 +92,7 @@ export class Main extends Component {
         const doc = (globalThis as any).document;
         // Phone calls, app switches and tab changes must not get anyone arrested.
         const leave = () => { this.ui.fingers.clear(); this.keys = {}; if (this.scr === 'game') this.pause(true); };
-        if (doc && doc.addEventListener) { doc.addEventListener('visibilitychange', () => { if (doc.hidden) leave(); }); (globalThis as any).addEventListener('blur', leave); }
+        if (doc && doc.addEventListener) { doc.addEventListener('visibilitychange', () => { if (doc.hidden) leave(); else if (!this.inHeist) refresh(this.save); }); (globalThis as any).addEventListener('blur', leave); }
         this.ui.layout(false);
     }
 
@@ -136,7 +137,7 @@ export class Main extends Component {
     badges(list: Badge[]) { for (const b of list) this.toasts.push({ s: b.name, t: 0, badge: b }); }
     setLanguage(l: 'he' | 'en') { this.save.lang = l; setLang(l); this.hud.forget(); this.pop.forget(); this.top.forget(); store(this.save); this.ui.st = 0; }
     applySettings(keep = false) { const s = this.save; this.snd.sound = s.sound; this.snd.music = s.music; this.ui.reduced = s.reduced; if (this.wv) this.wv.reduced = s.reduced; if (keep) store(s); }
-    wipe() { const o = this.save, s = (this.save = freshSave()); UPGRADE_IDS.forEach((u) => (s.up[u] = 0)); s.sound = o.sound; s.music = o.music; s.lefty = o.lefty; s.lang = o.lang; s.reduced = o.reduced; s.vibrate = o.vibrate; store(s); this.run = null; this.lvl = null; this.sel = 1; this.map.focus(this.ui, 1); this.go('title'); this.note('Everything was deleted. A fresh start!'); }
+    wipe() { const o = this.save, s = (this.save = freshSave()); UPGRADE_IDS.forEach((u) => (s.up[u] = 0)); s.sound = o.sound; s.music = o.music; s.lefty = o.lefty; s.lang = o.lang; s.reduced = o.reduced; s.vibrate = o.vibrate; s.born = Date.now(); claim(s); store(s, true); this.run = null; this.lvl = null; this.sel = 1; this.map.focus(this.ui, 1); this.go('title'); this.note('Everything was deleted. A fresh start!'); }
     today(): string { const d = new Date(), z = (n: number) => ('0' + n).slice(-2); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 
     // ------------------------------------------------------------ campaign

@@ -53,4 +53,6 @@ game.init({
     } catch (e) { fail(e); }
 })).catch(fail);
 
+// The installed game asks the browser to keep its saves even when space runs out. Browsers decide this without asking the player.
+if (matchMedia('(display-mode: standalone)').matches && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => undefined);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => undefined);
