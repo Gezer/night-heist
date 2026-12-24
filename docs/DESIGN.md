@@ -14,7 +14,7 @@ The feeling to protect: **"I had a plan, it nearly went wrong, I got away with i
 - **Campaign**: 100 fixed levels, 10 chapters of 10. Persistent. Level 10 of each chapter has a boss.
   Star 1 is finishing; stars 2 and 3 are the two goals of the level. No permadeath, hearts refill each level.
   Before a level the player picks tricks (perks) and gadgets from what they have unlocked; gadgets refill every level.
-- **Night run**: the original 8-heist roguelike with permadeath, perks and shop. Unchanged structure.
+- **Night run**: an 8-heist roguelike with permadeath, perks and shop.
 - **Daily**: the same night run for everyone that day, without permanent upgrades.
 
 ## Chapters

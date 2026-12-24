@@ -267,7 +267,7 @@ export class Main extends Component {
         const w = this.world!, wv = this.wv!, tk = this.track;
         if (this.paused) { this.play.pauseMenu(w); return; }
         const inp = this.play.read(), step = w.outcome ? dt * 0.25 : dt;
-        if (wv.tour > 0 && (inp.mx || inp.my || inp.actionDown || inp.dash || inp.gadget)) wv.skip();
+        if (wv.tour > 0 && (this.ui.fingers.size || inp.mx || inp.my || inp.actionDown || inp.dash || inp.gadget)) wv.skip();
         if (w.outcome) this.overT += dt; else if (wv.tour <= 0) {
             const hp = w.p.hp, id = w.run.sel, had = w.run.gadgets[id];
             w.step(dt * wv.slow, inp);

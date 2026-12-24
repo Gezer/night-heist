@@ -1,6 +1,6 @@
 # Night Heist
 
-A 2D stealth roguelike made with Cocos Creator 3.8 (TypeScript). You are a thief: eight heists, eight kinds of law enforcement, one diamond.
+A 2D stealth game made with Cocos Creator 3.8 (TypeScript). You are a thief: 100 levels in ten chapters, 18 kinds of law enforcement, one diamond. A roguelike Night Run of eight heists and a Daily Heist are separate modes.
 Plays in any modern phone or desktop browser, in portrait or landscape.
 
 ## Play it
@@ -19,11 +19,14 @@ After that:
 | `npm start` | Build, then play at http://localhost:8123 |
 | `npm run serve:lan` | Same, and prints an address for phones on your Wi-Fi |
 | `npm run build` | Build the website into `dist/` |
-| `npm test` | Type check, check 1,512 generated levels, let bots play |
+| `npm test` | Type check, translations, rules, level layouts and bots, about 10 seconds |
+| `npm run balance` | Bots play all 100 levels and report win rates |
+| `npm run uicheck` | Opens every screen in both languages and sizes, reports text problems (after a build) |
+| `npm run perf` | Frame time and memory with a slowed-down processor (after a build) |
 
 ## Share it
 
-`dist/` is a plain static website, about 1.5 MB. Put it on any HTTPS host and send the link.
+`dist/` is a plain static website, about 2 MB. Put it on any HTTPS host and send the link.
 
 - **itch.io**: zip the *contents* of `dist/`, upload as an HTML project, tick "This file will be played in the browser".
 - **Netlify Drop**: drag the `dist` folder onto https://app.netlify.com/drop.
@@ -60,11 +63,15 @@ All texts live in `assets/scripts/i18n.ts`; `npm test` fails if a translation is
 | File | Role |
 | --- | --- |
 | `assets/scripts/data.ts` | Enemies, heists, perks, gadgets, prices: all the balancing |
-| `assets/scripts/level.ts` | Level generator, line of sight, light, pathfinding |
+| `assets/scripts/levels.ts` | The 100 campaign levels, one line each |
+| `assets/scripts/level.ts` | Floor plans, patrol routes, line of sight, light, pathfinding |
 | `assets/scripts/world.ts` | Game rules and guard AI, no Cocos imports, so it can be tested in Node |
-| `assets/scripts/render.ts`, `draw.ts` | Drawing with `cc.Graphics` |
-| `assets/scripts/Main.ts` | Screens, touch input, run flow |
-| `assets/scripts/audio.ts` | Synthesised sound and music |
+| `assets/scripts/render.ts`, `draw.ts`, `art/` | World art, light, characters |
+| `assets/scripts/Main.ts`, `ui/` | Screens, touch input, progress |
+| `assets/scripts/i18n.ts`, `story.ts` | Hebrew texts and story scenes |
+| `assets/scripts/audio.ts`, `audio/` | Synthesised sound and music |
+| `docs/DESIGN.md` | Design rules of the game |
+| `tests/` | Bots, rule tests and checks |
 | `web/`, `tools/` | Browser shell and editor-free build |
 
 `tools/shaders.json` holds the engine's 2D shaders, precompiled. Only when changing engine version: clone
