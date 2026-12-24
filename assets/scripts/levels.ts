@@ -15,7 +15,7 @@ const ROWS: Row[] = [
     ['Under Lock and Key', 'artifacts', 'none', 'wings', '22x16', 'guard*2', [0, 0, 0, 0], 0.5, 'clean', 'ghost', 'Hold the button to pick a lock, or find the keycard that opens them all.'],
     ['Lights Out', 'safe', 'none', 'maze', '21x16', 'guard*3', [0, 0, 0, 0], 1, 'ghost', 'nogadget', 'Switch off the lights. Guards cannot see as far in the dark.'],
     ['New Cop in Town', 'safe', 'none', 'tower', '17x22', 'cop guard*2', [0, 0, 0, 0], 0.5, 'quiet', 'loot', 'Stay in sight of a cop too long and they will radio for backup.'],
-    ['Sticky Fingers', 'pickpocket', 'none', 'ring', '21x17', 'guard*2', [0, 0, 0, 0], 0.4, 'clean', 'fast', 'Press the button behind the key holder to steal the vault key.'],
+    ['Sticky Fingers', 'pickpocket', 'none', 'ring', '21x17', 'guard', [0, 0, 0, 0], 0.4, 'clean', 'fast', 'Press the button behind the key holder to steal the vault key.'],
     ['Brick Wall', 'safe', 'none', 'court', '22x17', 'sarge guard*2', [0, 0, 0, 0], 0.6, 'nohit', 'nogadget', 'Step aside when the sergeant charges and let the wall do the work.'],
 
     // 2. Old Money: mansions. Coins, dogs, vents, heavy things, glass, perfect cracking, darts.
@@ -87,7 +87,7 @@ const ROWS: Row[] = [
     ['Crossfire', 'drill', 'none', 'hall', '29x21', 'sniper*2 cop*2 guard', [0, 0, 0, 0], 0.5, 'clean', 'loot'],
     ['Low Tide', 'pickpocket', 'skeleton', 'ring', '28x20', 'cop*2 sniper guard', [0, 2, 1, 0], 0.3, 'fast', 'quiet'],
     ['Container City', 'heavy', 'k9', 'maze', '30x21', 'swat dog*2 cop', [1, 0, 0, 0], 0.5, 'quiet', 'nogadget'],
-    ['The Last Boat', 'drill', 'timer', 'tower', '21x26', 'riot sniper cop', [1, 1, 1, 0], 0.5, 'fast', 'clean'],
+    ['The Last Boat', 'drill', 'timer', 'tower', '21x26', 'cop sniper guard', [0, 1, 1, 0], 0.5, 'fast', 'clean'],
     ['All Eyes on You', 'heavy', 'none', 'court', '30x21', 'director swat guard', [4, 0, 1, 0], 0.5, 'quiet', 'fast', 'The Director sees through every camera. Switch them off if you can.'],
 
     // 8. Bright Future: labs. Robots and pressure plates.
@@ -128,28 +128,28 @@ const ROWS: Row[] = [
 ];
 
 const SEEDS: number[] = [
-    10023, 20107, 30039, 40020, 50000, 60036, 70009, 80085, 90047, 100011,
-    110079, 120057, 130050, 140078, 150148, 160083, 170079, 180043, 190059, 200071,
-    210069, 220055, 230092, 240139, 250079, 260069, 270086, 280125, 290021, 300102,
-    310054, 320057, 330085, 340071, 350012, 360088, 370013, 380081, 390003, 400040,
-    410067, 420033, 430028, 440027, 450104, 460070, 470098, 480066, 490049, 500054,
-    510040, 520014, 530107, 540089, 550087, 560020, 570035, 580019, 590027, 600085,
-    610142, 620058, 630033, 640104, 650055, 660023, 670080, 680090, 690127, 700059,
-    710031, 720034, 730012, 740058, 750101, 760018, 770050, 780053, 790141, 800019,
-    810039, 820007, 830039, 840045, 850028, 860137, 870088, 880094, 890068, 900037,
-    910021, 920041, 930069, 940094, 950011, 960102, 970071, 980021, 990086, 1000064,
+    10023, 20107, 30039, 40020, 50000, 60107, 70009, 80085, 90023, 100011,
+    110057, 120125, 130050, 140078, 150148, 160085, 170079, 180011, 190059, 200030,
+    210110, 220008, 230092, 240055, 250083, 260069, 270062, 280040, 290021, 300079,
+    310005, 320057, 330085, 340061, 350096, 360103, 370013, 380084, 390143, 400023,
+    410067, 420033, 430028, 440067, 450104, 460136, 470016, 480078, 490049, 500142,
+    510124, 520023, 530027, 540089, 550028, 560020, 570035, 580019, 590027, 600091,
+    610142, 620136, 630033, 640104, 650140, 660149, 670055, 680090, 690127, 700131,
+    710079, 720040, 730136, 740058, 750012, 760089, 770098, 780148, 790141, 800019,
+    810109, 820007, 830116, 840088, 850028, 860059, 870088, 880114, 890011, 900008,
+    910021, 920126, 930086, 940064, 950123, 960102, 970021, 980084, 990086, 1000012,
 ];
 const PARS: number[] = [
-    25, 25, 35, 30, 35, 45, 40, 50, 30, 40,
-    50, 30, 50, 35, 40, 40, 30, 55, 40, 40,
-    40, 35, 55, 30, 55, 55, 35, 40, 50, 70,
-    40, 40, 45, 45, 45, 45, 45, 55, 70, 50,
-    45, 65, 40, 50, 50, 45, 60, 50, 60, 45,
-    65, 40, 90, 75, 60, 100, 60, 55, 115, 70,
-    45, 55, 50, 35, 70, 105, 45, 45, 100, 45,
-    50, 50, 50, 60, 65, 40, 40, 75, 130, 70,
-    65, 40, 50, 100, 65, 55, 50, 65, 80, 55,
-    120, 70, 65, 70, 90, 50, 45, 55, 135, 100,
+    25, 25, 35, 30, 35, 50, 40, 50, 30, 40,
+    50, 30, 50, 35, 40, 40, 30, 50, 40, 50,
+    35, 40, 55, 40, 55, 55, 50, 45, 50, 50,
+    40, 40, 45, 55, 50, 45, 45, 60, 70, 50,
+    45, 65, 40, 40, 50, 60, 55, 50, 60, 40,
+    55, 60, 85, 75, 55, 100, 60, 55, 115, 60,
+    45, 55, 50, 35, 55, 125, 70, 45, 100, 55,
+    65, 45, 45, 60, 65, 45, 45, 45, 130, 70,
+    50, 40, 35, 110, 65, 80, 50, 70, 90, 50,
+    120, 85, 70, 70, 95, 50, 50, 45, 135, 90,
 ];
 
 const crew = (s: string) => { const out: EnemyId[] = []; for (const p of s.split(' ')) { const [id, n] = p.split('*'); for (let i = 0; i < (n ? +n : 1); i++) out.push(id as EnemyId); } return out; };

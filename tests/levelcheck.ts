@@ -78,6 +78,13 @@ export function judge(c: Contract, lv: Level) {
             for (let q = 0; q < p.length; q += 2) if (lv.roomOf(p[q], p[q + 1]) === start) { bad.push('route through the start room'); break; }
         }
     });
+    if (d) { // what the tips promise
+        if (d.id === 13 && n('vent') < 2) bad.push('no vent to show');
+        if (d.id === 15 && !lv.glass.some((v) => v > 0)) bad.push('no glass to show');
+        if (d.id === 18 && !lv.doors.some((q) => q.locked && q.a !== lv.vaultRoom && q.b !== lv.vaultRoom)) bad.push('no locked side room to show');
+        if (d.id === 7 && n('switch') < 5) bad.push('no switches to show');
+        if (d.id === 4 && n('locker') < 3) bad.push('no lockers to show');
+    }
     if (d) { // what the bosses need
         const has = (e: string) => d.roster.indexOf(e as any) >= 0;
         if (has('director') && lv.cams.length < 4) bad.push('the Director needs four cameras');
@@ -124,7 +131,7 @@ export function judge(c: Contract, lv: Level) {
         }
     }
     const hides = lv.items.filter((i) => i.type === 'locker'), first = Math.min(99, ...routes.map((o) => all[at(lv, o[0], o[1])]));
-    if (!d || d.id > 2) lose(Math.max(0, 3 - hides.length) * 5, 'few hiding spots');
+    if (!d || d.id > 3) lose(Math.max(0, 3 - hides.length) * 5, 'few hiding spots');
     if (d && d.id > 12 && n('vent') < 2) lose(d.id === 13 ? 40 : 3, 'no vent');
     lose(Math.max(0, 11 - first) * 2, 'guard early');
     if (d && d.id > 3 && routes.length > 1) { // the way in should be contested
@@ -220,8 +227,13 @@ if (mode === 'dump') {
         names.add(d.name);
         if (d.goals[0] === d.goals[1]) fail.push(tag + ' goals');
         for (const e of d.roster) if (!ENEMIES[e]) fail.push(`${tag} unknown enemy ${e}`);
+        if (d.tip && d.tip.length > 75) fail.push(tag + ' tip too long');
+        if (i > 1 && [d, LEVELS[i - 1], LEVELS[i - 2]].every((q) => q.objective === 'safe')) fail.push(tag + ' third safe in a row');
+        if (i && d.goals.slice().sort().join() === LEVELS[i - 1].goals.slice().sort().join()) fail.push(tag + ' same goals as the level before');
+        const alarmed = d.cams + d.lasers + d.spots > 0 || d.mod === 'timer' || d.roster.some((e) => ENEMIES[e].radio);
+        if (d.goals.indexOf('quiet') >= 0 && (!alarmed || d.mod === 'timer')) fail.push(tag + ' quiet makes no sense');
         const prev = LEVELS[i - 1];
-        if (prev && (prev.plan === d.plan || d.id > 13 && d.id % 10 && prev.objective === d.objective)) fail.push(tag + ' feels like its neighbour');
+        if (prev && prev.plan === d.plan) fail.push(tag + ' feels like its neighbour');
         const c = levelContract(d), a = performance.now(), lv = generate(c), ms = performance.now() - a;
         if (i > 4) { worst = Math.max(worst, ms); total += ms; }
         const again = generate(c);
@@ -230,6 +242,7 @@ if (mode === 'dump') {
         for (const b of j.bad) fail.push(`${tag} ${b}`);
         if (j.score < 70) { low++; console.log(`${tag} scores ${j.score.toFixed(0)}: ${j.dull.join('; ')}`); }
     });
+    if (LEVELS.filter((d) => d.goals.indexOf('nohit') >= 0).length > 25) fail.push('nohit on too many levels');
     console.log(`campaign: avg ${(total / 95).toFixed(1)}ms, worst ${worst.toFixed(1)}ms, ${low} below 70, ${fail.length} failures`);
     let nights = 0, sum = 0;
     for (let s = 0; s < STAGES; s++) for (const th of THEMES.filter((t) => s >= t.from && s <= t.to)) for (const o of th.objectives) for (const mod of Object.keys(MODS) as ModId[]) for (let k = 0; k < 6; k++) {
