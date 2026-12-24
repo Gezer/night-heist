@@ -195,7 +195,7 @@ export const PERKS: Record<PerkId, { name: string; blurb: string; icon: string; 
     sprinter: { name: 'Light Frame', blurb: '+10% movement speed.', icon: 'run', color: '#ffe08a' },
     perfect: { name: 'Golden Ear', blurb: 'The gold zone is twice as wide when cracking.', icon: 'dial', color: '#ffd76a' },
     muscle: { name: 'Strong Back', blurb: 'Heavy loot does not slow you down, and you can dash with it.', icon: 'fist', color: '#ffa070' },
-    sleight: { name: 'Light Fingers', blurb: 'Pickpocket from further away and from the side.', icon: 'hand', color: '#8cf0c8' },
+    sleight: { name: 'Light Fingers', blurb: 'Pickpocket from further away and from the side.', icon: 'key', color: '#8cf0c8' },
     nightowl: { name: 'Night Owl', blurb: '+15% speed in the dark.', icon: 'owl', color: '#9a8cff' },
     spare: { name: 'Double Pocket', blurb: 'Every third gadget is free.', icon: 'bag', color: '#ffb8e0' },
 };

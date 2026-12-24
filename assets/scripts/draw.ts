@@ -334,6 +334,7 @@ export class Overlay {
     /** RGBA rows, top row first. Call upload() after changing it. */
     readonly data: Uint8Array;
     private sprite: Sprite;
+    private tint = new Color();
 
     constructor(parent: Node, name: string, private w: number, private h: number, worldW: number, worldH: number, multiply = false) {
         this.node = child(parent, name);
@@ -347,7 +348,8 @@ export class Overlay {
         this.sprite = this.node.addComponent(Sprite);
         this.sprite.sizeMode = Sprite.SizeMode.CUSTOM;
         this.sprite.spriteFrame = sf;
-        if (multiply) blend(this.sprite, gfx.BlendFactor.DST_COLOR, gfx.BlendFactor.ZERO);
+        // Twice the product: 128 leaves what is below as it is, more makes it brighter.
+        if (multiply) blend(this.sprite, gfx.BlendFactor.DST_COLOR, gfx.BlendFactor.SRC_COLOR);
         const tr = this.node.getComponent(UITransform)!;
         tr.setAnchorPoint(0, 0);
         tr.setContentSize(worldW, worldH);
@@ -363,6 +365,8 @@ export class Overlay {
         this.upload();
     }
     upload() { this.tex.uploadData(this.data); }
+    /** Shows the whole layer weaker, 0..1. */
+    fade(a: number) { this.sprite.color = this.tint.set(255, 255, 255, Math.round(a * 255)); }
 
     destroy() {
         const sf = this.sprite.spriteFrame;

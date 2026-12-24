@@ -253,9 +253,12 @@ export class Main extends Component {
         this.facts = null;
         this.track = { hidden: 0, moves: 0, by: '', gadgets: 0, hits: 0 };
         this.metT = 0;
-        this.play.begin(w, again);
+        // The first visit starts with a look round, from the prize back to the van.
+        const tour = !!this.lvl && !again && !this.save.stars[this.lvl.id];
+        if (tour) this.wv.look();
+        this.play.begin(w, again, tour);
         this.go('game');
-        this.snd.play('start');
+        this.snd.play(tour && w.guards.some((g) => g.def.boss) ? 'boss' : 'start');
     }
     closeWorld() { if (this.wv) { this.wv.destroy(); this.wv = null; } }
     private look2() { return factsOf(this.world!, this.track); }
@@ -264,7 +267,8 @@ export class Main extends Component {
         const w = this.world!, wv = this.wv!, tk = this.track;
         if (this.paused) { this.play.pauseMenu(w); return; }
         const inp = this.play.read(), step = w.outcome ? dt * 0.25 : dt;
-        if (w.outcome) this.overT += dt; else {
+        if (wv.tour > 0 && (inp.mx || inp.my || inp.actionDown || inp.dash || inp.gadget)) wv.skip();
+        if (w.outcome) this.overT += dt; else if (wv.tour <= 0) {
             const hp = w.p.hp, id = w.run.sel, had = w.run.gadgets[id];
             w.step(dt * wv.slow, inp);
             if (w.p.hp < hp) { this.ui.buzz(120); tk.hits += hp - w.p.hp; this.blame(w); }
@@ -367,14 +371,15 @@ export class Main extends Component {
 
     private toast(dt: number) {
         const q = this.toasts[0], { ui, top: g } = this;
-        if (!q || this.inHeist || this.scr === 'story') return;
+        if (!q || this.inHeist || this.scr === 'story' || (this.scr === 'result' && !!this.lvl && this.result.wrapped)) return;
         if (!q.t && q.badge) { this.snd.play('badge'); ui.buzz(25); }
         q.t += dt;
         const life = q.badge ? 3 : 2.3, a = clamp((life - q.t) * 5, 0, 1), k = outCubic(q.t / 0.3);
         if (q.t > life) { this.toasts.shift(); return; }
         if (q.badge) {
-            const side = this.scr === 'over' && !ui.portrait, w = side ? 420 : Math.min(560, ui.W - 40), at = this.scr !== 'result', y = at ? ui.T - 124 + (1 - k) * 160 : ui.B + (ui.portrait ? 246 + clamp((ui.H - 1280) / 6, 0, 44) : 12) - (1 - k) * 60;
-            g.node.setPosition((side ? ui.L + 226 : at || ui.portrait ? 0 : ui.L / 2) * (ui.mir ? -1 : 1), 0, 0);
+            // Wide screens have room at the side. On tall ones titles stay visible above it.
+            const col = (ui.W - 640) / 2 - 24, side = !ui.portrait && col > 260, w = side ? Math.min(420, col) : Math.min(560, ui.W - 40), at = side ? this.scr === 'over' : this.scr !== 'result', y = at ? ui.T - (ui.portrait && this.scr !== 'fail' && this.scr !== 'over' ? 236 : 124) + (1 - k) * 160 : ui.B + (ui.portrait ? 246 + clamp((ui.H - 1280) / 6, 0, 44) : 12) - (1 - k) * 60;
+            g.node.setPosition((side ? ui.L + 16 + w / 2 : at || ui.portrait ? 0 : ui.L / 2) * (ui.mir ? -1 : 1), 0, 0);
             g.round(-w / 2, y - 6, w, 104, 26, '#05060d', 0.6 * a); g.round(-w / 2, y, w, 104, 26, '#262048', a); g.frame(-w / 2, y, w, 104, 26, 3, q.badge.color, a);
             g.circle(-w / 2 + 60, y + 52, 38, '#0b0d1c', 0.7 * a); icon(g, q.badge.icon, -w / 2 + 60, y + 52, 1.15, q.badge.color, a);
             g.fit('NEW BADGE', -w / 2 + 114, y + 74, 22, w - 140, GOLD, 0, a); g.fit(q.s, -w / 2 + 114, y + 36, 32, w - 140, TXT, 0, a);

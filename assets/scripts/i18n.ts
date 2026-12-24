@@ -141,7 +141,7 @@ export const HE: Record<string, string> = {
     'Too heavy to dash. Drop it first.': 'כבד מדי לזינוק. קודם הורידו את השלל.', 'DROPPED IT': 'נפל!',
     'The drill is running. Loot the place meanwhile!': 'המקדחה עובדת. בינתיים אספו שלל!', 'JAMMED': 'נתקע!', 'FIXED': 'עובד!', 'OPEN': 'פתוח!', 'The drill is through. Get the prize!': 'הכספת נפתחה. קחו את הפרס!',
     // ---- heist messages
-    'The captain is out. His team is confused!': 'הקצין ישן, והצוות שלו מבולבל!', 'The searchlight found you!': 'הזרקור תפס אתכם!', 'CLICK': 'קליק!',
+    'The captain is out. His team is confused!': 'הקצין ישן, והצוות שלו מבולבל!', 'The boss heard you. Run!': 'הבוס שמע אתכם. לברוח!', 'The searchlight found you!': 'הזרקור תפס אתכם!', 'CLICK': 'קליק!',
     'Stand next to something locked first': 'קודם התקרבו למשהו שאפשר לפרוץ', 'The shield stops darts. Aim from behind!': 'המגן עוצר חיצים. ירו מאחור!', 'FREE GADGET!': 'חינם!',
     'Got it: {0}. Now get out!': 'יש! {0} אצלכם. עכשיו לברוח!', 'Laser tripped!': 'נגעתם בלייזר!', 'Silent alarm! Police are here!': 'אזעקה שקטה! המשטרה כאן!', 'Backup called in!': 'תגבורת בדרך!', 'Camera caught you!': 'המצלמה קלטה אתכם!',
     'KEYCARD': 'כרטיס מגנטי', 'Keycard: every lock is open': 'כרטיס מגנטי: כל המנעולים נפתחו', '+1 HEART': 'עוד לב!', '+1 GADGET': 'עוד גאדג\'ט!', 'ZZZ': 'חררר', 'Sealed. Hack the terminals first.': 'נעול. קודם פרצו למחשבים.', 'UNLOCKED': 'נפתח!',

@@ -54,7 +54,7 @@ export type Outcome = '' | 'won' | 'busted';
 
 export interface Player {
     x: number; y: number; ang: number; hp: number; hidden: Item | null; inv: number; dash: number; dashCd: number; dx: number; dy: number;
-    ghost: number; step: number; walk: number; speed: number; sneaking: boolean; lit: number; shield: boolean; seenBy: number; card: boolean;
+    ghost: number; step: number; walk: number; speed: number; sneaking: boolean; lit: number; shield: boolean; seenBy: number; card: boolean; vx: number; vy: number;
 }
 
 const KO_TIME = 26;
@@ -115,6 +115,7 @@ export class World {
     messageT = 0;
     reinforce: { t: number; id: EnemyId }[] = [];
     kaneT = 14;
+    hunt = false; // the prize is gone and the boss of the chapter comes after the thief
     timerFired = false;
     totalLoot = 0;
     final = false; // the last showdown with Kane
@@ -149,7 +150,7 @@ export class World {
         this.rnd = mulberry(c.seed ^ 0x2c1b3c6d);
         this.p = {
             x: lv.exitX, y: lv.exitY, ang: 0, hp: run.hp, hidden: null, inv: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, ghost: 0, step: 0, walk: 0, speed: 0,
-            sneaking: true, lit: 0, shield: this.has('insulated'), seenBy: 0, card: false,
+            sneaking: true, lit: 0, shield: this.has('insulated'), seenBy: 0, card: false, vx: 0, vy: 0,
         };
         this.final = !!c.level && c.level.chapter === 10;
         this.totalLoot = lv.loot.reduce((a, l) => a + l.value, 0);
@@ -450,6 +451,8 @@ export class World {
             p.sneaking = true;
         }
         const moved = dist(ox, oy, p.x, p.y);
+        p.vx = (p.x - ox) / dt;
+        p.vy = (p.y - oy) / dt;
         p.walk += moved;
         p.step += moved;
         const quiet = (this.has('soles') ? 0.55 : 1) * (this.carrying ? 1.45 : 1);
@@ -746,8 +749,8 @@ export class World {
         if (!held) {
             this.check = null;
             this.drillHold = 0;
-            // Letting go at the right moment is worth 30% of the work. A little late still counts.
-            if (was && (job || door) && was.needle > was.at - 0.012 && was.needle < was.at + was.width + 0.035) this.perfect(job, door);
+            // Letting go at the right moment is worth 30% of the work. A little early or late still counts.
+            if (was && (job || door) && was.needle > was.at - 0.02 && was.needle < was.at + was.width + 0.045) this.perfect(job, door);
             return false;
         }
         if (!still) { this.check = null; return false; }
@@ -762,7 +765,7 @@ export class World {
         if (!job && !door) { this.check = null; return false; }
         if (door && (this.pick.x !== door.x || this.pick.y !== door.y)) { this.pick.x = door.x; this.pick.y = door.y; this.pick.t = 0; }
         const need = job ? job.need : this.pick.need;
-        if (!was && need >= 1.2) this.check = { needle: 0, at: 0.42 + this.rnd() * 0.38, width: this.has('perfect') ? 0.3 : 0.15 };
+        if (!was && need >= 1.2) this.check = { needle: 0, at: 0.42 + this.rnd() * (this.has('perfect') ? 0.25 : 0.36), width: this.has('perfect') ? 0.3 : 0.17 };
         else if (was) was.needle = (was.needle + dt / 1.4) % 1;
         const before = job ? job.progress : this.pick.t, now = before + rate;
         if (job) job.progress = now; else this.pick.t = now;
@@ -826,9 +829,15 @@ export class World {
         this.noise(x, y, 5 + this.c.stage * 0.4);
     }
 
-    /** Final act: Kane turns every light on and comes for the thief himself. */
+    /** Final act of a boss level: the boss comes for the thief. In the very last one Kane also turns every light on. */
     private lastStand() {
-        if (!this.final || !this.guards.some((g) => g.id === 'kane')) return;
+        if (!this.guards.some((g) => g.def.boss)) return;
+        this.hunt = true;
+        this.kaneT = this.final ? 7 : 3;
+        // The boss runs to cut off the way back: meet him there, go round him or lure him away.
+        const p = this.p, way = this.lv.path(p.x, p.y, this.lv.exitX, this.lv.exitY, false), k = way ? Math.floor(way.length * 0.3) * 2 : 0;
+        if (way && way.length) for (const g of this.guards) if (g.def.boss && g.state !== 'ko' && g.state !== 'stunned' && g.state !== 'chase') this.investigate(g, way[k], way[k + 1], true);
+        if (!this.final) { this.sfx('boss'); this.say('The boss heard you. Run!', 4); return; }
         for (const r of this.lv.rooms) r.lit = true;
         for (const i of this.lv.items) if (i.type === 'switch') i.done = false;
         this.lv.computeLight();
@@ -1065,7 +1074,7 @@ export class World {
         const pd = dist(g.x, g.y, p.x, p.y);
         const visible = pd < 13 && (pd < 1.2 || this.lv.los(p.x, p.y, g.x, g.y)) && !p.hidden || (p.hidden && pd < 5);
         const sense = this.has('senses') ? 13 : 7;
-        g.vis = lerp(g.vis, visible ? 1 : pd < sense ? (this.has('senses') ? 0.6 : 0.34) : 0, Math.min(1, dt * 8));
+        g.vis = lerp(g.vis, visible ? 1 : pd < sense ? (this.has('senses') ? 0.65 : 0.48) : 0, Math.min(1, dt * 8));
         g.moving = false;
         g.fooled = Math.max(0, g.fooled - dt);
         g.bored = Math.max(0, g.bored - dt);
@@ -1272,14 +1281,14 @@ export class World {
 
     // ------------------------------------------------------------ sniper
     private snipe(g: Guard, sees: boolean, pd: number, dt: number) {
-        const p = this.p, to = Math.atan2(p.y - g.y, p.x - g.x);
+        const p = this.p, to = Math.atan2(p.y - g.y, p.x - g.x), lead = p.dash > 0 ? 0 : 0.3 + pd / 17;
         g.shot -= dt;
         // Once locked on he follows with the whole rifle, not just the thin beam.
         const track = g.state === 'chase' && !p.hidden && p.ghost <= 0 && this.cloak <= 0 && pd < 14 && Math.abs(angDiff(g.ang, to)) < 0.6 && this.lv.los(g.x, g.y, p.x, p.y) && !this.smoked(g.x, g.y, p.x, p.y);
         if (g.charge > 0) {
             g.charge -= dt;
-            // The barrel freezes just before the shot: that is the moment to step aside.
-            if (g.charge > 0.3) { if (track) { g.lost = 0; g.ang = turnTo(g.ang, to, dt * 1.6); } else { g.lost += dt; if (g.lost > 0.25) { g.charge = 0; g.shot = 0.9; } } }
+            // He aims ahead of a runner. The barrel freezes just before the shot: that is the moment to turn or dash.
+            if (g.charge > 0.3) { if (track) { g.lost = 0; g.ang = turnTo(g.ang, Math.atan2(p.y + p.vy * lead - g.y, p.x + p.vx * lead - g.x), dt * 1.9); } else { g.lost += dt; if (g.lost > 0.25) { g.charge = 0; g.shot = 0.9; } } }
             if (g.charge <= 0 && g.lost <= 0.25) { this.fire(g, 17, 0.9, true); g.shot = 1.5; this.sfx('snipe', g.x, g.y); }
             return;
         }
@@ -1559,12 +1568,11 @@ export class World {
             if (k >= 1) this.bang(f.x, f.y);
         }
         this.flashes = this.flashes.filter((f) => f.t < f.dur);
-        // Kane always works out roughly where you are.
+        // Kane always works out roughly where you are. Once the prize is gone, so does every other boss, until the thief hides.
         this.kaneT -= dt;
         if (this.kaneT <= 0) {
-            const angry = this.final && this.bagged;
-            this.kaneT = angry ? 8 : 16;
-            for (const g of this.guards) if (g.id === 'kane' && g.state === 'patrol') { this.say('"I know you are here, thief."', 2.5); this.investigate(g, p.x + (this.rnd() - 0.5) * 6, p.y + (this.rnd() - 0.5) * 6, angry); }
+            this.kaneT = !this.hunt ? 16 : this.final ? 7 : 4.5;
+            for (const g of this.guards) if (g.id === 'kane' && g.state === 'patrol' || this.hunt && g.def.boss && !g.act && !p.hidden && (g.state === 'patrol' || g.state === 'search' || g.state === 'investigate' && g.rush)) { if (g.id === 'kane') this.say('"I know you are here, thief."', 2.5); this.investigate(g, p.x + (this.rnd() - 0.5) * 6, p.y + (this.rnd() - 0.5) * 6, this.hunt); }
         }
     }
 

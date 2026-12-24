@@ -21,17 +21,19 @@ export class Hud {
     private press = { action: false, dash: false, gadget: false };
     private lost = [0, 0]; private state = ['', ''];
     private hurtT = 0; private hp = 0; private lootT = 0; private loot = 0;
-    private bossT = 0; private boss: EnemyId | null = null; private intro = 0; private shown = false;
+    private bossT = 0; private boss: EnemyId | null = null; private intro = 0; private shown = false; private tour = false;
     sure = false;
 
     constructor(private m: Main) {}
 
-    begin(w: World, again: boolean) {
+    /** tour: the camera shows the place first, and a boss is introduced right there. */
+    begin(w: World, again: boolean, tour = false) {
         this.press.action = this.press.dash = this.press.gadget = false;
         this.lost = [0, 0]; this.state = ['', '']; this.hurtT = 0; this.hp = w.p.hp; this.loot = 0; this.lootT = 0; this.sure = false;
         this.boss = w.guards.map((g) => g.id).filter((e) => ENEMIES[e].boss)[0] || null;
-        this.bossT = 0; this.shown = again;
-        this.intro = !again && w.c.level ? 2.6 : 0;
+        this.shown = again || tour; this.bossT = tour && this.boss ? 3.4 : 0;
+        this.intro = !again && w.c.level ? (this.bossT ? 0 : 2.6) : 0;
+        this.tour = tour;
         this.hints.begin();
     }
 
@@ -125,6 +127,8 @@ export class Hud {
         let sy = gy - 56;
         if (w.alarm > 0) { pill(sy, tr('ALARM  {0}s', Math.ceil(w.alarm)), '#c4203a', ui.reduced ? 0.95 : 0.8 + 0.2 * Math.sin(t * 12)); sy -= 52; }
         if (w.offline > 0) pill(sy, tr('SECURITY OFF {0}s', Math.ceil(w.offline)), '#1f7a66');
+        if (wv.tour > 0) { this.banner(w, dt); return; }
+        if (this.tour) { this.tour = false; this.bossT = Math.min(this.bossT, 0.3); }
         // Goal arrow around the thief
         const g = w.goal(), gd = dist(g.x, g.y, p.x, p.y);
         if (gd > 2.2) { const a = Math.atan2(g.y - p.y, g.x - p.x), o = wv.root.position, r = 92 + (ui.reduced ? 0 : Math.sin(t * 5) * 5); h.at(o.x + p.x * 64 + Math.cos(a) * r, o.y + p.y * 64 + Math.sin(a) * r, a, 1); h.poly([19, 0, -11, 14, -4, 0, -11, -14], INK, 0.5); h.poly([17, 0, -9, 12, -3, 0, -9, -12], w.bagged ? MINT : GOLD, 0.95); h.reset(); }

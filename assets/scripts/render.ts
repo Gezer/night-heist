@@ -13,7 +13,8 @@ export { drawEnemyArt, drawFriendArt, drawStatueArt, drawThiefArt } from './art/
 export type { Outfit, Pose, Act } from './art/people';
 
 export const TILE = 64;
-const S = TILE, PI = Math.PI, INK = '#0a0b12', GOLD = '#ffd45e', RED = '#ff4a5a', BLUE = '#4a7aff', BODY = 1.28;
+const S = TILE, PI = Math.PI, INK = '#0a0b12', GOLD = '#ffd45e', RED = '#ff4a5a', BLUE = '#4a7aff', BODY = 1.42;
+const HOLD = 0.75, GLIDE = 0.95; // seconds the opening look round rests on a place and travels to the next
 const LEAD_R = 6; // Reach of a captain, as used by the rules
 
 const enum P { DOT, SPARK, DUST, BILL, SHARD, RING }
@@ -21,6 +22,7 @@ interface Fx { on: boolean; k: P; x: number; y: number; vx: number; vy: number; 
 interface Float { s: string; x: number; y: number; t: number; color: string; style: number; w: number }
 interface Fly { x: number; y: number; t: number; kind: number }
 interface Spill { a: number; b: number } // rooms on the low and high side of a door
+const RIM = [22, 17, 41, 0, 22, -17], TIP = [21, 11, 35, 0, 21, -11]; // arrow head of the marker on the rim
 const LAMP: Record<string, string> = { casino: '#ff9ac8', lab: '#a8fff6', evidence: '#c8dcff', museum: '#fff0cc', bank: '#ffe8b8' };
 
 export class WorldView {
@@ -37,6 +39,9 @@ export class WorldView {
     camX: number;
     camY: number;
     time = 0;
+    /** Opening look round: seconds left. The heist waits meanwhile. */
+    tour = 0;
+    private stops: number[] = []; private open = 0; private hurry = 0;
     private cam: Node;
     private back: Painter;
     private light: LightMap;
@@ -89,6 +94,21 @@ export class WorldView {
         for (let i = 0; i < 220; i++) this.fx.push({ on: false, k: P.DOT, x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 1, color: '#ffffff', r: 1, a: 1, spin: 0 });
     }
 
+    /** Shows the boss, the prize and then the thief, so that the way in can be planned. */
+    look() {
+        const w = this.w, s = this.stops, boss = w.guards.filter((g) => g.def.boss)[0], prize = w.lv.items.filter((i) => i.type === 'safe' || i.type === 'statue' || i.type === 'cell' || i.type === 'artifact')[0], key = w.guards.filter((g) => g.mark)[0];
+        s.length = 0;
+        // The boss gets a longer look, unless the camera stays there for the prize anyway.
+        if (boss) { s.push(boss.x, boss.y); if (!prize || dist(boss.x, boss.y, prize.x, prize.y) > 5) s.push(boss.x, boss.y); }
+        if (key) s.push(key.x, key.y);
+        if (prize) s.push(prize.x, prize.y);
+        s.push(w.p.x, w.p.y);
+        this.tour = (s.length / 2 - 1) * (HOLD + GLIDE);
+        this.open = 1; this.zoom = 1; this.camX = s[0]; this.camY = s[1];
+    }
+    /** A touch ends the look round at once and the camera hurries home. */
+    skip() { if (this.tour > 0) { this.tour = 0; this.hurry = 1; } }
+
     destroy() { this.light.destroy(); this.fog.destroy(); this.root.destroy(); }
 
     private on(x: number, y: number, m = 1.5) { return x > this.x0 - m && x < this.x1 + m && y > this.y0 - m && y < this.y1 + m; }
@@ -137,6 +157,11 @@ export class WorldView {
         if (p.hp < this.wasHp) this.spray(P.SPARK, 14, p.x * S, p.y * S, 330, 0.4, RED, 14);
         this.wasHp = p.hp;
 
+        if (this.open > 0) {
+            this.open = this.tour > 0.5 ? 1 : Math.max(0, this.open - dt * 2.2);
+            this.fog.lift(this.open);
+            if (this.tour > 0) for (const q of w.guards) q.vis = Math.max(q.vis, this.open);
+        }
         this.camera(dt, vw, vh);
         lv.lightDirty = false;
         this.light.update(dt, calm);
@@ -175,8 +200,16 @@ export class WorldView {
         const w = this.w, lv = w.lv, p = w.p, calm = this.reduced;
         // Leads slightly in the walking direction and stays inside the building.
         const lead = p.speed > 0 ? 1.1 : 0.4;
-        this.camX = lerp(this.camX, p.x + Math.cos(p.ang) * lead, Math.min(1, dt * 4));
-        this.camY = lerp(this.camY, p.y + Math.sin(p.ang) * lead, Math.min(1, dt * 4));
+        if (this.tour > 0) {
+            this.tour = Math.max(0, this.tour - dt);
+            const s = this.stops, leg = HOLD + GLIDE, n = s.length / 2 - 1, u = n - this.tour / leg, i = Math.min(n - 1, Math.floor(u)), k = clamp(((u - i) * leg - HOLD) / GLIDE, 0, 1), e = k * k * (3 - 2 * k);
+            this.camX = lerp(s[i * 2], s[i * 2 + 2], e); this.camY = lerp(s[i * 2 + 1], s[i * 2 + 3], e);
+        } else {
+            const q = Math.min(1, dt * (4 + this.hurry * 8));
+            this.hurry = Math.max(0, this.hurry - dt * 1.5);
+            this.camX = lerp(this.camX, p.x + Math.cos(p.ang) * lead, q);
+            this.camY = lerp(this.camY, p.y + Math.sin(p.ang) * lead, q);
+        }
         const hw = vw / S / 2, hh = vh / S / 2, M = 1.6, tall = vh > vw;
         // Portrait keeps the thief clear of the status bar above and the thumbs below.
         const up = tall ? 5 : 1.6, down = tall ? 7.5 : 2.2;
@@ -205,9 +238,9 @@ export class WorldView {
                 if (!calm) for (let i = 0; i < 5; i++) { const q = t * 0.13 + i * 1.7 + r.id; g.glow(x + Math.sin(q * 1.3 + i) * R * 0.38, y + Math.cos(q + i * 2) * R * 0.34, 5, c0, 0.3 * k * (0.5 + 0.5 * Math.sin(q * 5))); }
             }
             if (alarm) {
-                // Red and blue beacons sweep through every room.
+                // Red and blue light swells in every room. No beams here: those belong to eyes and cameras.
                 if (calm) g.glow(x, y, R * 0.85, RED, 0.14 * alarm);
-                else for (let i = 0; i < 2; i++) { const a = t * 3.4 + r.id + i * PI, L = Math.max(r.w, r.h) * S * 0.62, u = Math.cos(a), v = Math.sin(a), n = L * 0.36, X = clamp(x + u * L, r.x * S, (r.x + r.w) * S), Y = clamp(y + v * L, r.y * S, (r.y + r.h) * S), c = i ? BLUE : '#ff2f45'; g.quad(x - v * 5, y + u * 5, x + v * 5, y - u * 5, clamp(X + v * n, r.x * S, (r.x + r.w) * S), clamp(Y - u * n, r.y * S, (r.y + r.h) * S), clamp(X - v * n, r.x * S, (r.x + r.w) * S), clamp(Y + u * n, r.y * S, (r.y + r.h) * S), c, 0.42 * alarm, 0.05 * alarm); g.glow(x, y, 54, c, 0.3 * alarm); }
+                else { const a = Math.sin(t * 5 + r.id), q = a * a, c = a > 0 ? '#ff2f45' : BLUE; g.glow(x, y, R * 0.95, c, 0.34 * q * alarm); g.glow(x, y, 54, c, 0.4 * q * alarm); }
             }
         }
         for (const q of this.scene.shines) { if (!this.on(q.x / S, q.y / S, q.r / S)) continue; const k = calm || !q.kind ? 1 : q.kind === 1 ? 0.8 + 0.2 * Math.sin(t * 13 + q.x) * Math.sin(t * 5.3 + q.y) : 0.74 + 0.26 * Math.sin(t * 2.4 + q.x * 0.07); g.glow(q.x, q.y, q.r, q.c, q.a * k); }
@@ -426,12 +459,15 @@ export class WorldView {
             if (q.kind === 'step') { t.ring(X, Y, 6 + k * 26, 3.4 * (1 - k) + 0.6, GOLD, (1 - k) * 0.75); t.circle(X, Y, 3.4 * (1 - k), GOLD, 0.8); } else { const c = q.kind === 'emp' ? '#6cc8ff' : q.kind === 'radio' ? '#ff5f6f' : '#ffffff', R = q.r * S * Math.sqrt(k); t.ring(X, Y, R, q.kind === 'noise' ? 3 : 7, c, (1 - k) * (q.kind === 'noise' ? 0.42 : 0.8)); if (q.kind !== 'noise') t.ring(X, Y, R * 0.8, 3, c, (1 - k) * 0.5); if (q.kind === 'emp') { t.circle(X, Y, R, c, 0.14 * (1 - k)); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.4, b = a + 0.12 * Math.sin(T0 * 40 + i); t.line(X + Math.cos(a) * R * 0.72, Y + Math.sin(a) * R * 0.72, X + Math.cos(b) * R, Y + Math.sin(b) * R, 3, '#e0f6ff', 1 - k); } } }
         }
         for (const q of w.guards) {
+            if (q.state === 'chase' ? !p.hidden : q.seen && q.meter > 0.05 && !q.def.still) this.watched(q, x, y, vw, vh);
             if (q.vis < 0.2) continue;
             const X = q.x * S, Y = q.y * S + (q.def.boss ? 56 : 48), b = calm ? 0 : Math.sin(T0 * 3) * 2;
             if (q.mark && !w.hasKey) { drawKey(t, X + (q.state === 'patrol' ? 0 : 34), Y + 6 + b, 0.95, q.vis); this.glow.glow(q.x * S, q.y * S, 62, GOLD, 0.4 * q.vis); }
             if (q.state === 'ko' || q.state === 'stunned') { stars(t, X, Y - (q.state === 'ko' ? 34 : 18), T0, q.vis, 3); continue; }
             this.mood(q, X, Y);
         }
+        for (const c of w.lv.cams) if (c.meter > 0.05 && c.off <= 0 && w.offline <= 0) this.thread(c.x * S, c.y * S, x, y, c.meter);
+        if (this.tour > 0) { const r = 50 + (calm ? 0 : Math.sin(T0 * 6) * 5); for (const i of w.lv.items) if (i.type === 'safe' || i.type === 'statue' || i.type === 'cell' || i.type === 'artifact' || i.type === 'terminal') { const X = i.x * S, Y = i.y * S; t.ring(X, Y, r, 11, INK, 0.45 * this.open); t.ring(X, Y, r, 5, GOLD, this.open); this.glow.glow(X, Y, 120, GOLD, 0.4 * this.open); } }
         if (p.hidden) {
             // Two eyes in the dark
             const X = p.hidden.x * S, Y = p.hidden.y * S + 1, b = T0 % 3.4 < 0.12 ? 0.12 : 1, a = Math.atan2(this.camY - p.y, this.camX - p.x) + Math.sin(T0 * 0.9) * 1.4;
@@ -448,6 +484,20 @@ export class WorldView {
         const far = Math.max(vw, vh) * 1.25, bl = clamp(w.blind / 0.8, 0, 1);
         if (bl > 0) { t.circle(x, y, 78, '#fffdf0', 0.16 * bl); t.halo(x, y, 78, 235, '#fffdf0', 0.16 * bl, 0.8 * bl); t.halo(x, y, 235, far, '#fffdf0', 0.8 * bl, 0.97 * bl); t.ring(x, y, 34, 4, '#3a4470', 0.8 * bl); }
         if (this.flare > 0 && !calm) t.halo(x, y, 60, far, '#ffffff', 0.25 * this.flare, 0.85 * this.flare);
+    }
+
+    /** Who has noticed the thief: the thread fills from the eye that sees him, and an arrow on the rim stands for eyes off the screen. */
+    private watched(q: Guard, x: number, y: number, vw: number, vh: number) {
+        const w = this.w, hot = q.state === 'chase', f = q.onFriend && w.follower ? w.follower : null;
+        if (!hot && q.vis > 0.2) this.thread(q.x * S, q.y * S, f ? f.x * S : x, f ? f.y * S : y, q.meter);
+        if (this.on(q.x, q.y, 0) || dist(q.x, q.y, w.p.x, w.p.y) > 14) return;
+        const tall = vh > vw, X = clamp(q.x, this.x0 + 0.6, this.x1 - 0.6) * S, Y = clamp(q.y, this.y0 + (tall ? 5.4 : 0.8), this.y1 - (tall ? 3.6 : 1.4)) * S, a = Math.atan2(q.y * S - Y, q.x * S - X), t = this.top, c = hot ? RED : q.meter > 0.6 ? '#ff6a3c' : GOLD, z = this.reduced || !hot ? 1 : 1 + 0.12 * Math.sin(this.time * 13);
+        t.at(X, Y, a, z); t.circle(0, 0, 25, INK, 0.9); t.poly(RIM, INK, 0.9); t.poly(TIP, c); t.circle(0, 0, 19, c); t.reset();
+        t.at(X, Y, 0, z); t.round(-3, -3, 6, 15, 2.6, hot ? '#ffffff' : INK); t.circle(0, -8.5, 3.4, hot ? '#ffffff' : INK); t.reset();
+    }
+    private thread(x0: number, y0: number, x1: number, y1: number, k: number) {
+        const t = this.top, c = k > 0.6 ? '#ff5a3c' : GOLD, dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy) || 1, a = 26 / l, b = Math.max(a, 1 - 30 / l), m = a + (b - a) * k;
+        t.line(x0 + dx * a, y0 + dy * a, x0 + dx * b, y0 + dy * b, 3, c, 0.35); t.line(x0 + dx * a, y0 + dy * a, x0 + dx * m, y0 + dy * m, 8, INK, 0.5); t.line(x0 + dx * a, y0 + dy * a, x0 + dx * m, y0 + dy * m, 5, c, 0.95); t.circle(x0 + dx * m, y0 + dy * m, 6, c);
     }
 
     /** What a guard thinks: a ring that fills while he notices, a red alarm sign once he is sure. */

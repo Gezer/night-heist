@@ -26,6 +26,9 @@ export class Result {
     private rung = 0; private cards: Unlock[] = []; private card = 0; private skip = 0;
     begin(m: Main) { this.rung = 0; this.card = 0; this.skip = 0; this.cards = m.report ? m.report.unlocks.slice() : []; }
 
+    /** Something new is still waiting to be unwrapped. */
+    get wrapped() { return this.cards.length > this.card; }
+
     draw(m: Main, dt: number) {
         const { ui, hud: h } = m, r = m.report!, def = r.def, th = themeOf(def.theme), p = ui.portrait, t = ui.st + this.skip, f = r.facts;
         m.back.draw(ui, 0.55, mix(th.wallFace, '#1a1030', 0.4));
@@ -64,7 +67,7 @@ export class Result {
         h.round(rx - w / 2, y - 66, w, 66, 20, '#2a2148', 0.95); h.fit(tr('Reputation: +{0}', r.rep), rx - w / 2 + 26, y - 33, 28, line ? w * 0.42 : w - 40, LILAC, 0); if (line) h.fit(line, rx + w / 2 - 22, y - 33, 24, w * 0.5, r.best ? MINT : DIM, 2, fact);
         // Buttons
         const foot = p ? ui.B + 176 + spare : ui.B + 200, last = def.id === LAST;
-        if (this.cards.length > this.card && t > revealed) { this.celebrate(m, dt); return; }
+        if (this.wrapped && t > revealed) { this.celebrate(m, dt); return; }
         if (t < revealed && (ui.tap || ui.ok) && ui.st > 0.3) { this.skip = revealed - ui.st; ui.tap = null; ui.ok = false; }
         if (t < 0.6) return;
         if (ui.button(h, last ? 'TO THE MAP' : 'NEXT LEVEL', rx, foot, Math.min(w, 540), 108, GOLD, true, 40, last ? 'map' : 'play', true)) { if (last) m.leaveResult(() => m.toMap()); else m.nextLevel(); return; }

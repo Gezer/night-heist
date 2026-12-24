@@ -11,7 +11,8 @@ const MOOD: Record<string, [number[], number[]]> = {
     evidence: [[0.50, 0.60, 0.87], [0.92, 0.97, 1]], bank: [[0.48, 0.59, 0.85], [1, 0.95, 0.82]], lab: [[0.40, 0.63, 0.77], [0.9, 1, 1]], reserve: [[0.58, 0.54, 0.72], [1, 0.92, 0.7]],
     jail: [[0.50, 0.60, 0.70], [1, 0.92, 0.7]], harbor: [[0.43, 0.60, 0.82], [1, 0.86, 0.64]],
 };
-const SEEN = 0.22, NEVER = 0.7; // fog over places seen before and not seen yet
+const SEEN = 0.13, NEVER = 0.46; // fog over places seen before and not seen yet
+const LIFT = 0.3, DIM = 1.3, LAMP = 1.5; // the dark is raised towards white and everything is brightened, so that phones outdoors still show the walls and the furniture
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const near = new Float32Array(RAYS + 1);
 /** Distance to the first wall for every direction. */
@@ -51,7 +52,7 @@ export class LightMap {
         const a = new Float32Array(W * H), b = new Float32Array(W * H);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = lv.tile((x / K) | 0, (y / K) | 0); a[y * W + x] = t === T.WALL ? 1 : t === T.TALL ? 0.8 : t === T.LOW ? 0.4 : 0; }
         for (let y = 0; y < H; y++) { let s = 0; for (let x = -R; x < W; x++) { if (x + R < W) s += a[y * W + x + R]; if (x - R - 1 >= 0) s -= a[y * W + x - R - 1]; if (x >= 0) b[y * W + x] = s / (R * 2 + 1); } }
-        for (let x = 0; x < W; x++) { let s = 0; for (let y = -R; y < H; y++) { if (y + R < H) s += b[(y + R) * W + x]; if (y - R - 1 >= 0) s -= b[(y - R - 1) * W + x]; if (y >= 0) { const i = y * W + x, t = lv.tile((x / K) | 0, (y / K) | 0); shade[i] = t === T.FLOOR || t === T.DOOR ? 1 - 0.62 * (s / (R * 2 + 1)) : 1; } } }
+        for (let x = 0; x < W; x++) { let s = 0; for (let y = -R; y < H; y++) { if (y + R < H) s += b[(y + R) * W + x]; if (y - R - 1 >= 0) s -= b[(y - R - 1) * W + x]; if (y >= 0) { const i = y * W + x, t = lv.tile((x / K) | 0, (y / K) | 0); shade[i] = t === T.FLOOR || t === T.DOOR ? 1 - 0.5 * (s / (R * 2 + 1)) : 1; } } }
     }
 
     /** Which doors near the lamp stand open: the light has to be cast again when this changes. */
@@ -79,7 +80,7 @@ export class LightMap {
     }
 
     private paint() {
-        const { W, H, lv, sum, sky, shade, out } = this, D = out.data, m = MOOD[lv.theme.id] || MOOD.pawn, A = m[0], C = m[1], N = [0.46, 0.62, 0.96], M = [0.86, 0.96, 1];
+        const { W, H, lv, sum, sky, shade, out } = this, D = out.data, m = MOOD[lv.theme.id] || MOOD.pawn, up = (v: number) => (v + (1 - v) * LIFT) * DIM, lamp = (v: number) => v * LAMP, A = m[0].map(up), C = m[1].map(lamp), N = [0.46, 0.62, 0.96].map(up), M = [0.86, 0.96, 1].map(lamp);
         sum.fill(0);
         for (let i = 0; i < this.lamps.length; i++) {
             const L = this.lamps[i];
@@ -88,8 +89,8 @@ export class LightMap {
             for (let y = 0; y < L.h; y++) { let o = (L.y0 + y) * W + L.x0, k = y * L.w; for (let x = 0; x < L.w; x++) sum[o++] += L.map[k++] * L.on; }
         }
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-            const i = y * W + x, l = sum[i], q = l > 1 ? 1 : l, s = shade[i] * 255, o = ((H - 1 - y) * W + x) * 4;
-const u = sky[i] ? N : A, v = sky[i] ? M : C;
+            const i = y * W + x, l = sum[i], q = l > 1 ? 1 : l, s = shade[i] * 127.5, o = ((H - 1 - y) * W + x) * 4;
+            const u = sky[i] ? N : A, v = sky[i] ? M : C;
             D[o] = (u[0] + (v[0] - u[0]) * q) * s; D[o + 1] = (u[1] + (v[1] - u[1]) * q) * s; D[o + 2] = (u[2] + (v[2] - u[2]) * q) * s; D[o + 3] = 255;
         }
         out.upload();
@@ -137,7 +138,10 @@ export class Fog {
     }
     destroy() { this.out.destroy(); }
 
-    /** 0 = in full view, about 0.24 = seen before, 0.7 = never seen. */
+    /** Lets the building show through, for the look round at the start. */
+    lift(k: number) { this.out.fade(1 - k * 0.8); }
+
+    /** 0 = in full view, about 0.13 = seen before, 0.46 = never seen. */
     at(x: number, y: number) { return this.now[clamp((y * F) | 0, 0, this.H - 1) * this.W + clamp((x * F) | 0, 0, this.W - 1)]; }
 
     update(dt: number) {

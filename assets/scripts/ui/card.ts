@@ -39,7 +39,8 @@ export function drawCard(m: Main) {
     h.circle(lx, cy + 40, ah * 0.78, th.accent, 0.07); h.circle(lx, cy + 40, ah * 0.58, th.accent, 0.09);
     if (boss) { h.circle(lx, cy + ah * 0.44, ah * 0.4, '#3a1424', 0.95); h.ring(lx, cy + ah * 0.44, ah * 0.4, 4, RED); enemyArt(h, boss, lx, cy + ah * 0.44, Math.PI / 2 + Math.sin(t * 1.2) * 0.25, ah / 62, t); for (const q of CHAPTERS[def.chapter - 1].boss.slice(1)) enemyArt(h, q, lx + ah * 0.6, cy + ah * 0.36, Math.PI / 2, ah / 90, t); } else landmark(h, def.theme, lx, cy + 6, ah / 200, t);
     y = cy - 26;
-    h.fit(boss ? ENEMIES[boss].name : def.name, lx, y, 40, w, boss ? '#ff8a94' : th.accent);
+    if (boss) { const bw = Math.min(w, h.widthOf(ENEMIES[boss].name, 25) + 44); h.round(lx - bw / 2, cy - 2, bw, 40, 15, '#3a1424'); h.frame(lx - bw / 2, cy - 2, bw, 40, 15, 2.5, RED); h.fit(ENEMIES[boss].name, lx, cy + 18, 25, bw - 24, '#ffc4ca'); }
+    h.fit(def.name, lx, y, 40, w, boss ? '#ff8a94' : th.accent);
     y -= 28;
     h.para(def.tip || (boss ? ENEMIES[boss].blurb : th.name), lx, y, 25, w - 30, 66, TXT);
     y -= 64 + gap;
