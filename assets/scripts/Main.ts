@@ -371,7 +371,7 @@ export class Main extends Component {
 
     private toast(dt: number) {
         const q = this.toasts[0], { ui, top: g } = this;
-        if (!q || this.inHeist || this.scr === 'story' || (this.scr === 'result' && !!this.lvl && this.result.wrapped)) return;
+        if (!q || this.inHeist || this.scr === 'story' || (q.badge && this.scr === 'shop') || (this.scr === 'result' && !!this.lvl && this.result.wrapped)) return;
         if (!q.t && q.badge) { this.snd.play('badge'); ui.buzz(25); }
         q.t += dt;
         const life = q.badge ? 3 : 2.3, a = clamp((life - q.t) * 5, 0, 1), k = outCubic(q.t / 0.3);

@@ -57,10 +57,10 @@ export function drawCard(m: Main) {
         const x = x0 + cw * (i + 0.5), ey = y - ih + 52, isNew = !s.met[e], r = Math.min(36, cw * 0.4);
         h.circle(x, ey, r, mix(LAW[e], '#0b0d1c', 0.76)); h.ring(x, ey, r, 2.5, isNew ? GOLD : LAW[e], 0.9);
         enemyArt(h, e, x, ey, Math.PI / 2 + Math.sin(t * 0.9 + i) * 0.3, r / 34, t);
-        if (many[i] > 1) { h.circle(x + r * 0.8, ey - r * 0.7, 15, INK); h.text('×' + many[i], x + r * 0.8, ey - r * 0.7, 20, TXT); }
-        if (isNew) { h.round(x - 30, ey + r - 10, 60, 25, 10, GOLD); h.fit('NEW', x, ey + r + 2, 18, 52, '#17142a'); }
+        if (many[i] > 1) { h.circle(x + r * 0.8, ey - r * 0.7, 17, INK); h.text('×' + many[i], x + r * 0.8, ey - r * 0.7, 23, TXT); }
+        if (isNew) { h.round(x - 33, ey + r - 12, 66, 29, 11, GOLD); h.fit('NEW', x, ey + r + 2, 22, 58, '#17142a'); }
     });
-    for (let i = 0; i < extra; i++) { const cam = def.cams > 0 && i === 0, n = cam ? def.cams : def.lasers, x = x0 + cw * (kinds.length + i + 0.5), ey = y - ih + 52, r = Math.min(36, cw * 0.4); h.circle(x, ey, r, '#1c2440'); h.ring(x, ey, r, 2.5, '#5a6088'); m.icon(h, cam ? 'eye' : 'laser', x, ey, 0.95, cam ? '#59e0b0' : '#ff5f7a'); if (n > 1) { h.circle(x + r * 0.8, ey - r * 0.7, 15, INK); h.text('×' + n, x + r * 0.8, ey - r * 0.7, 20, TXT); } }
+    for (let i = 0; i < extra; i++) { const cam = def.cams > 0 && i === 0, n = cam ? def.cams : def.lasers, x = x0 + cw * (kinds.length + i + 0.5), ey = y - ih + 52, r = Math.min(36, cw * 0.4); h.circle(x, ey, r, '#1c2440'); h.ring(x, ey, r, 2.5, '#5a6088'); m.icon(h, cam ? 'eye' : 'laser', x, ey, 0.95, cam ? '#59e0b0' : '#ff5f7a'); if (n > 1) { h.circle(x + r * 0.8, ey - r * 0.7, 17, INK); h.text('×' + n, x + r * 0.8, ey - r * 0.7, 23, TXT); } }
     // Star goals
     y = p ? y - ih - gap : ui.T - 104;
     ui.panel(h, rx - w / 2, y - gh, w, gh, mix(GOLD, PANEL, 0.5));
@@ -111,7 +111,7 @@ export function drawLoadout(m: Main) {
     GADGETS_BY_LEVEL.forEach((id, i) => {
         const x = leftG + cellG * ((i % colG) + 0.5), y = topG - 42 - Math.floor(i / colG) * rowG, open = hasGadget(s, id), on = load.gadgets.indexOf(id) >= 0, r = 39;
         if (on) h.round(x - r - 6, y - r - 6, r * 2 + 12, r * 2 + 12, 22, GOLD); else if (m.look === id && m.lookKind === 'gadget') h.round(x - r - 7, y - r - 7, r * 2 + 14, r * 2 + 14, 22, '#ffffff', 0.2);
-        if (open) { h.round(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, 18, '#14172a'); gadgetCell(h, id, x, y, r, true); const q = GADGET_CHARGES[id] + (id === 'coin' || id === 'smoke' ? s.up.kit : 0) + (load.perks.indexOf('pockets') >= 0 ? 1 : 0); h.circle(x + r * 0.8, y + r * 0.8, 16, INK); h.text('×' + q, x + r * 0.8, y + r * 0.8, 20, TXT); } else { h.round(x - r, y - r, r * 2, r * 2, 16, '#151830'); h.frame(x - r, y - r, r * 2, r * 2, 16, 2, '#39406a'); m.icon(h, 'lock', x, y + 9, 0.6, '#6a70a0'); h.text(String(GADGET_UNLOCK[id]), x, y - 17, 21, '#9aa0c8'); }
+        if (open) { h.round(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, 18, '#14172a'); gadgetCell(h, id, x, y, r, true); const q = GADGET_CHARGES[id] + (id === 'coin' || id === 'smoke' ? s.up.kit : 0) + (load.perks.indexOf('pockets') >= 0 ? 1 : 0); h.circle(x + r * 0.8, y + r * 0.8, 18, INK); h.text('×' + q, x + r * 0.8, y + r * 0.8, 23, TXT); } else { h.round(x - r, y - r, r * 2, r * 2, 16, '#151830'); h.frame(x - r, y - r, r * 2, r * 2, 16, 2, '#39406a'); m.icon(h, 'lock', x, y + 9, 0.6, '#6a70a0'); h.text(String(GADGET_UNLOCK[id]), x, y - 17, 21, '#9aa0c8'); }
         if (on) { h.circle(x + r * 0.8, y - r * 0.8, 14, GOLD); m.icon(h, 'check', x + r * 0.8, y - r * 0.8, 0.42, '#17142a'); }
         if (ui.hot(x - cellG / 2, y - rowG / 2, cellG, rowG)) tap(m, 'gadget', id, open, on, load.gadgets as string[], gs);
     });

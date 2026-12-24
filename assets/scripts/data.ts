@@ -141,7 +141,7 @@ export function enemyRoster(r: Rng, c: Contract): EnemyId[] {
     if (c.mod === 'skeleton') budget *= 0.62;
     if (c.stage === STAGES - 1) {
         list.push('kane');
-        budget -= 3;
+        budget -= ENEMIES.kane.cost;
     }
     if (c.mod === 'k9') list.push('dog', 'dog');
     const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((k) => ENEMIES[k].from <= c.stage);
@@ -309,7 +309,7 @@ export const GADGET_UNLOCK: Record<GadgetId, number> = { coin: 0, smoke: 3, stea
 /** How many of a gadget one campaign slot holds. */
 export const GADGET_CHARGES: Record<GadgetId, number> = { coin: 3, smoke: 2, steak: 2, dart: 1, emp: 2, key: 1, decoy: 2, cloak: 1 };
 /** Slots grow with the number of finished levels. */
-export const perkSlots = (done: number) => (done < 2 ? 0 : done < 10 ? 1 : done < 30 ? 2 : done < 60 ? 3 : 4);
+export const perkSlots = (done: number) => (done < 2 ? 0 : done < 10 ? 1 : done < 30 ? 2 : 3);
 export const gadgetSlots = (done: number) => (done < 3 ? 1 : done < 25 ? 2 : 3);
 
 export interface Loadout { perks: PerkId[]; gadgets: GadgetId[] }

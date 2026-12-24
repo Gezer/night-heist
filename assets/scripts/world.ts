@@ -625,6 +625,8 @@ export class World {
             for (const g of this.guards) if (g.state === 'chase' && g.lost < 0.3 && !g.onFriend) { g.lastX = p.x; g.lastY = p.y; }
         } else if (t.type === 'vent') {
             const o = this.lv.items[t.link], f = this.follower;
+            // Whoever sees the thief crawl in runs round to the other end.
+            for (const g of this.guards) if (g.state === 'chase' && g.lost < 0.6 && !g.onFriend && !g.def.still) { g.lastX = o.x; g.lastY = o.y; g.lost = -5; g.repath = 0; }
             this.burst(p.x, p.y, '#8898a8');
             p.x = o.x;
             p.y = o.y;

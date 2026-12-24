@@ -168,7 +168,7 @@ export class Hud {
         if (n || chips.length) {
             pad(G, GADGETS[id].color, n ? 0.36 : 0.08, ui.held('gadget')); gadgetIcon(h, id, G.x, G.y + 2, 1.35, n ? 1 : 0.35);
             h.circle(G.x + 44, G.y + 42, 21, INK); h.ring(G.x + 44, G.y + 42, 20, 2.5, GADGETS[id].color, n ? 0.9 : 0.3); h.text(String(n), G.x + 44, G.y + 42, 25, n ? TXT : DIM);
-            chips.forEach((q, i) => { const C = b.chips[i]; h.circle(C.x, C.y, C.r, INK, 0.7); h.circle(C.x, C.y, C.r - 4, GADGETS[q].color, 0.16); h.ring(C.x, C.y, C.r - 2, 2.5, GADGETS[q].color, 0.7); gadgetIcon(h, q, C.x, C.y, 0.88, 0.95); h.circle(C.x + 30, C.y + 28, 14, INK); h.text(String(run.gadgets[q]), C.x + 30, C.y + 28, 19, TXT); });
+            chips.forEach((q, i) => { const C = b.chips[i]; h.circle(C.x, C.y, C.r, INK, 0.7); h.circle(C.x, C.y, C.r - 4, GADGETS[q].color, 0.16); h.ring(C.x, C.y, C.r - 2, 2.5, GADGETS[q].color, 0.7); gadgetIcon(h, q, C.x, C.y, 0.88, 0.95); h.circle(C.x + 30, C.y + 28, 17, INK); h.text(String(run.gadgets[q]), C.x + 30, C.y + 28, 23, TXT); });
         }
         if (!ui.touch && w.time < 25 && w.c.stage === 0) { h.text('Space', A.x, A.y - 104, 20, DIM); h.text('F', D.x, D.y - 78, 20, DIM); if (n) h.text('Q', G.x, G.y + 84, 20, DIM); }
     }

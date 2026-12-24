@@ -111,7 +111,7 @@ const ROWS: Row[] = [
     ['Witness Protection', 'rescue', 'none', 'tower', '21x27', 'fbi riot sniper cop', [0, 2, 0, 2], 0.5, 'fast', 'clean'],
     ['Bad Dog', 'heavy', 'k9', 'court', '30x21', 'cop dog*4', [0, 0, 0, 0], 0.5, 'loot', 'quiet'],
     ['Cold Case', 'artifacts', 'blackout', 'maze', '32x23', 'captain robot cop detective guard', [0, 0, 2, 3], 0, 'nohit', 'fast'],
-    ['Lion\'s Den', 'hack', 'lockdown', 'ring', '33x24', 'fbi captain swat robot dog cop', [4, 4, 0, 3], 0.7, 'nogadget', 'clean'],
+    ['Lion\'s Den', 'hack', 'lockdown', 'ring', '33x24', 'fbi captain swat robot dog', [4, 3, 0, 3], 0.7, 'nogadget', 'clean'],
     ['Good Cop, Bad Cop', 'safe', 'none', 'hall', '32x23', 'fox director cop*2', [4, 1, 0, 0], 0.7, 'fast', 'quiet', 'One checks the lockers, the other watches the cameras. Trust neither.'],
 
     // 10. The Midnight Diamond: the Federal Reserve. The hardest of everything.

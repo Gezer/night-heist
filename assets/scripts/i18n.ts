@@ -121,7 +121,7 @@ export const HE: Record<string, string> = {
     'EXIT': 'יציאה', 'K.O.': 'הרדמה', 'CRACK': 'פיצוח', 'HACK': 'פריצה', 'STEAL': 'גניבה', 'HIDE': 'מחבוא', 'CRAWL': 'זחילה', 'LIGHTS': 'אור', 'SEALED': 'נעול', 'PICK': 'פריצה', 'LIFT': 'הרמה', 'FREE': 'שחרור',
     'DROP': 'הורדה', 'ROB': 'כיוס', 'DRILL': 'קידוח', 'FIX': 'תיקון',
     // ---- heist status
-    'HIDDEN': 'במחבוא', 'IN LIGHT': 'באור', 'IN SHADOW': 'בצל', 'ALARM  {0}s': 'אזעקה  {0}', 'SECURITY OFF {0}s': 'האבטחה כבויה  {0}',
+    'HIDDEN': 'במחבוא', 'IN LIGHT': 'באור', 'IN SHADOW': 'בצל', 'ALARM  {0}s': 'אזעקה: {0}', 'SECURITY OFF {0}s': 'האבטחה כבויה: {0}',
     'Get back to the van!': 'חזרו לרכב המילוט!', 'Hack the terminals  {0}/{1}': 'פרצו למחשבים  {0}/{1}', 'Steal the artifacts  {0}/{1}': 'גנבו את הפריטים  {0}/{1}', 'Crack the safe: {0}': 'פצחו את הכספת: {0}',
     'Your friend is down. Go and help!': 'החבר שלכם נתפס. רוצו לעזור לו!', 'Bring your friend to the van!': 'הביאו את החבר לרכב המילוט!', 'Free your friend from the cell': 'שחררו את החבר מהתא',
     'Find and lift: {0}': 'מצאו והרימו: {0}', 'Carry it to the van!': 'סחבו את השלל לרכב המילוט!', 'Pick it up again': 'הרימו שוב את השלל', 'Pick the key holder\'s pocket from behind': 'כייסו מאחור את השומר עם המפתח',
