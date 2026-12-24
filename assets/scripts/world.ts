@@ -108,6 +108,7 @@ export class World {
     blind = 0; // seconds left of being dazzled
     cloak = 0; // seconds of Vanish Spray left
     check: Check | null = null;
+    private auto: Item | Door | null = null; // work that goes on without holding
     style = 0;
     hits = 0;
     gadgetsUsed = 0;
@@ -406,7 +407,7 @@ export class World {
         if (this.outcome) return;
         if (p.hidden) {
             p.speed = 0;
-            this.check = null;
+            this.check = this.auto = null;
             this.working = 0;
             // The push that carried the thief to the locker must not pull him out again.
             this.hideT = mag < 0.3 ? 0 : this.hideT - dt;
@@ -414,7 +415,8 @@ export class World {
             else return;
         }
         // Holding the button works a lock, terminal or safe.
-        const busy = this.holdAction(dt, inp.action, mag < 0.5);
+        if (this.auto && (mag > 0 || inp.dash || inp.actionDown || this.auto !== (this.target || this.lockedDoor()))) this.auto = null;
+        const busy = this.holdAction(dt, inp.action || !!this.auto, mag < 0.5);
         if (this.bufD > 0 && p.dashCd <= 0 && !busy) {
             this.bufD = 0;
             if (this.carrying && !this.has('muscle')) { this.sfx('deny'); this.say('Too heavy to dash. Drop it first.', 2); } else {
@@ -755,7 +757,7 @@ export class World {
             if (was && (job || door) && was.needle > was.at - 0.02 && was.needle < was.at + was.width + 0.045) this.perfect(job, door);
             return false;
         }
-        if (!still) { this.check = null; return false; }
+        if (!still) { this.check = this.auto = null; return false; }
         if (drill && t) {
             if (this.drill && !this.drill.jam) { this.complete(t); return true; }
             this.drillHold += rate;
@@ -767,21 +769,23 @@ export class World {
         if (!job && !door) { this.check = null; return false; }
         if (door && (this.pick.x !== door.x || this.pick.y !== door.y)) { this.pick.x = door.x; this.pick.y = door.y; this.pick.t = 0; }
         const need = job ? job.need : this.pick.need;
-        if (!was && need >= 1.2) this.check = { needle: 0, at: 0.42 + this.rnd() * (this.has('perfect') ? 0.25 : 0.36), width: this.has('perfect') ? 0.3 : 0.17 };
+        if (!was && !this.auto && need >= 1.2) this.check = { needle: 0, at: 0.42 + this.rnd() * (this.has('perfect') ? 0.25 : 0.36), width: this.has('perfect') ? 0.3 : 0.17 };
         else if (was) was.needle = (was.needle + dt / 1.4) % 1;
         const before = job ? job.progress : this.pick.t, now = before + rate;
         if (job) job.progress = now; else this.pick.t = now;
         this.working = clamp(now / need, 0, 1);
         p.ang = turnTo(p.ang, job ? Math.atan2(job.y - p.y, job.x - p.x) : Math.atan2(door!.y + 0.5 - p.y, door!.x + 0.5 - p.x), dt * 12);
         if (Math.floor(now * 5) !== Math.floor(before * 5)) this.sfx(!job || job.type === 'safe' ? 'dial' : job.type === 'artifact' || job.type === 'cell' ? 'saw' : 'beep');
-        if (now >= need) { this.check = null; if (job) this.complete(job); else this.unlock(door!); }
+        if (now >= need) { this.check = this.auto = null; if (job) this.complete(job); else this.unlock(door!); }
         return true;
     }
 
+    /** After a perfect release the work goes on by itself until it is done or the thief moves. */
     private perfect(job: Item | null, door: Door | null) {
+        this.auto = job || door;
         this.sfx('perfect');
         this.flair('Perfect!', 40, this.p.x, this.p.y, 0);
-        if (job) { job.progress += job.need * 0.3; if (job.progress >= job.need) this.complete(job); } else if (door) { this.pick.t += this.pick.need * 0.3; if (this.pick.t >= this.pick.need) this.unlock(door); }
+        if (job) { job.progress += job.need * 0.3; if (job.progress >= job.need) { this.auto = null; this.complete(job); } } else if (door) { this.pick.t += this.pick.need * 0.3; if (this.pick.t >= this.pick.need) { this.auto = null; this.unlock(door); } }
     }
 
     private unlock(d: Door) {
@@ -1423,7 +1427,7 @@ export class World {
         for (let k = 0; k < 6; k++) { p.x += Math.cos(a) * 0.14; p.y += Math.sin(a) * 0.14; this.lv.collide(p, 0.3, (x, y) => this.lv.solidPlayer(x, y)); }
         p.inv = 2.2;
         p.dashCd = 0;
-        this.check = null;
+        this.check = this.auto = null;
         this.events.push({ t: 'shake', name: '', x: 0, y: 0 });
         if (p.shield) { p.shield = false; this.sfx('shield'); this.text('BLOCKED', p.x, p.y + 0.5, '#8cf0a0'); return; }
         p.hp--;

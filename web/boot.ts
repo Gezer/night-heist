@@ -1,5 +1,5 @@
 // Browser entry point used by `npm run build`. Cocos Creator does not use this file.
-import { builtinResMgr, deserialize, director, EffectAsset, game, Game, js, Material, SceneAsset, screen, view } from 'cc';
+import { builtinResMgr, deserialize, director, EffectAsset, game, Game, js, macro, Material, SceneAsset, screen, view } from 'cc';
 import { Main } from '../assets/scripts/Main';
 import scene from '../assets/scenes/Main.scene';
 import shaders from '../tools/shaders.json';
@@ -52,6 +52,8 @@ if (density && density.get && density.configurable) {
     };
 }
 
+// Every shape already smooths its own edges. Doing it again for the whole screen looks the same and costs slow phones most of their time.
+macro.ENABLE_WEBGL_ANTIALIAS = false;
 game.once(Game.EVENT_POST_PROJECT_INIT, materials);
 game.init({
     debugMode: 0,

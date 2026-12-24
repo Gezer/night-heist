@@ -125,6 +125,13 @@ test('skill check', () => {
         if (late) { w.step(DT, idle()); ok(s.progress - b < 0.1 && !w.check, 'walking away gives nothing and costs nothing'); } else { ok(s.progress - b > 1 && got('perfect') && got('style:Perfect!') && w.style > 0, 'perfect'); }
     }
     const w = arena(HALL), s = item(w, 'safe', 5.5, 5.5, 3.8); w.p.x = 4.2; w.p.y = 5.5; const t = run(w, 6, () => idle({ action: true }), () => s.done); ok(t > 3.6 && t < 4, 'holding always works ' + t);
+    // After a perfect release the bar fills up without another press; moving, or a new press, takes over.
+    const crack = () => { const q = arena(HALL), z = item(q, 'safe', 5.5, 5.5, 3.8); q.p.x = 4.2; q.p.y = 5.5; run(q, 3, () => idle({ action: true }), () => !!q.check && q.check.needle > q.check.at + 0.05); q.step(DT, idle()); return { q, z }; };
+    { const { q, z } = crack(); const left = run(q, 5, () => idle(), () => z.done); ok(z.done && left < 3.8 * 0.7, 'finishes by itself ' + left); ok(!q.check, 'no needle meanwhile'); }
+    { const { q, z } = crack(); q.step(DT, idle({ mx: -0.4 })); const b = z.progress; run(q, 1); ok(!z.done && z.progress === b, 'moving stops it'); }
+    { const { q, z } = crack(); q.step(DT, idle({ action: true, actionDown: true })); q.step(DT, idle({ action: true })); ok(!!q.check && !z.done, 'a new press starts a new needle'); }
+    { const { q, z } = crack(); q.hurt(5, 5); const b = z.progress; run(q, 1); ok(!z.done && z.progress === b, 'being hit stops it'); }
+    { const q = arena(HALL), z = item(q, 'safe', 5.5, 5.5, 3.8); q.p.x = 4.2; q.p.y = 5.5; run(q, 0.5, () => idle({ action: true })); const b = z.progress; run(q, 1); ok(z.progress === b, 'an ordinary release still pauses'); }
 });
 test('riot shield', () => {
     const w = arena(HALL), g = put(w, 'riot', 8, 5, Math.PI); w.p.x = 3; w.p.y = 5; w.run.gadgets.dart = 1; w.run.sel = 'dart'; w.step(DT, idle({ gadget: true })); ok(g.state !== 'ko' && w.run.gadgets.dart === 1, 'dart stopped, not lost');

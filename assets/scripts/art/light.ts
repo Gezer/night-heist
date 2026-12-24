@@ -96,8 +96,8 @@ export class LightMap {
         out.upload();
     }
 
-    /** Lamps blink on and die away in a few steps, like old tubes. */
-    update(dt: number, calm: boolean) {
+    /** Lamps blink on and die away in a few steps, like old tubes. Returns true when the light has changed. */
+    update(dt: number, calm: boolean): boolean {
         let dirty = false;
         for (let i = 0; i < this.lamps.length; i++) {
             const L = this.lamps[i], want = this.lv.rooms[i].lit ? 1 : 0;
@@ -112,6 +112,7 @@ export class LightMap {
             dirty = true;
         }
         if (dirty) this.paint();
+        return dirty;
     }
 }
 const BLINK = [[0.45, 0.12, 0], [0.7, 0.1, 0.45, 1]], STEADY = [[0], [1]];

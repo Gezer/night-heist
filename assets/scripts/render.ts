@@ -6,7 +6,8 @@ import { CLOAK_TIME, FLASH_R, GameEvent, Guard, SCAN_R, World } from './world';
 import { angDiff, clamp, dist, lerp } from './util';
 import { Fog, LightMap } from './art/light';
 import { Act, Pose, drawEnemyArt, drawFriendArt, drawStatueArt, drawThiefArt, stars } from './art/people';
-import { Scenery, drawScenery } from './art/scenery';
+import { Scenery } from './art/scenery';
+import { Ground } from './art/ground';
 import { drawDoor, drawDrill, drawItem, drawKey, drawLoot, drawPickup, drawPlate, drawStand, openTile } from './art/things';
 import { VanSpot, drawVan, drawZone, vanLight, vanSmoke, vanSpot } from './art/van';
 export { drawEnemyArt, drawFriendArt, drawStatueArt, drawThiefArt } from './art/people';
@@ -43,7 +44,7 @@ export class WorldView {
     tour = 0;
     private stops: number[] = []; private open = 0; private hurry = 0;
     private cam: Node;
-    private back: Painter;
+    private ground: Ground;
     private light: LightMap;
     private glow: Painter;
     private front: Painter;
@@ -78,8 +79,9 @@ export class WorldView {
         const lv = w.lv;
         this.root = child(parent, 'world');
         this.cam = child(this.root, 'camera');
-        this.back = new Painter(this.cam, 'back');
-        this.light = new LightMap(this.cam, lv);
+        this.ground = new Ground(parent, this.cam, lv);
+        this.light = this.ground.light;
+        this.scene = this.ground.scene;
         this.stillGlow = new Painter(this.cam, 'lamps', true);
         this.glow = new Painter(this.cam, 'glow', true);
         this.still = new Painter(this.cam, 'still');
@@ -90,9 +92,6 @@ export class WorldView {
         this.camY = w.p.y;
         this.wasHp = w.p.hp;
         this.van = vanSpot(lv);
-        this.back.begin();
-        this.scene = drawScenery(this.back, lv);
-        this.back.end();
         this.swing = new Int8Array(lv.doors.length).fill(1);
         this.opened = new Float32Array(lv.items.length);
         this.taken = new Uint8Array(lv.loot.length);
@@ -117,7 +116,7 @@ export class WorldView {
     /** A touch ends the look round at once and the camera hurries home. */
     skip() { if (this.tour > 0) { this.tour = 0; this.hurry = 1; } }
 
-    destroy() { this.light.destroy(); this.fog.destroy(); this.root.destroy(); }
+    destroy() { this.ground.destroy(); this.fog.destroy(); this.root.destroy(); }
 
     private on(x: number, y: number, m = 1.5) { m += this.pad; return x > this.x0 - m && x < this.x1 + m && y > this.y0 - m && y < this.y1 + m; }
 
@@ -172,7 +171,8 @@ export class WorldView {
         }
         this.camera(dt, vw, vh);
         lv.lightDirty = false;
-        this.light.update(dt, calm);
+        const go2 = p.speed > 0 && this.tour <= 0 ? 1 : 0;
+        this.ground.draw(dt, calm, vw, vh, this.x0 * S, this.y0 * S, this.x1 * S, this.y1 * S, Math.cos(p.ang) * go2, Math.sin(p.ang) * go2);
         this.fog.update(dt);
         f.begin(); g.begin(); t.begin();
 

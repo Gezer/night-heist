@@ -101,7 +101,7 @@ const HOW: [string, string, string, string][] = [
     ['run', MINT, 'Move', 'Drag one thumb anywhere on the left. A gentle push sneaks silently, a full push runs and makes noise.'],
     ['eye', RED, 'Light cones', 'Stay out of them. You are much harder to see in dark rooms, so flip the light switches.'],
     ['hand', GOLD, 'Big button', 'Tap to hide, crawl through vents or knock out a guard from behind. Hold to pick locks, hack and crack safes.'],
-    ['dial', '#ffd76a', 'Perfect crack', 'While you hold, a needle goes round. Let go inside the gold zone and the work jumps ahead.'],
+    ['dial', '#ffd76a', 'Perfect crack', 'While you hold, a needle goes round. Let go inside the gold zone: the work jumps ahead and finishes by itself.'],
     ['dash', BLUE, 'Dash', 'A quick burst. You cannot be grabbed or tased while dashing.'],
     ['bag', LILAC, 'Gadget', 'Coins distract, smoke breaks a chase, EMP kills cameras. Tap a small button to swap gadgets.'],
     ['star', GOLD, 'Stars', 'Finishing a level is one star. Each level has two more goals, and you can come back for them any time.'],

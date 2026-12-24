@@ -7,7 +7,7 @@ export const arg = (name, d) => { const i = process.argv.indexOf('--' + name); r
 
 export async function open({ port = 9415, limit = 300 } = {}) {
     const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'heist-')), errors = [];
-    const c = spawn(CHROME, ['--headless=new', '--mute-audio', '--allow-file-access-from-files', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, '--no-first-run', '--js-flags=--expose-gc', 'about:blank'], { stdio: 'ignore' });
+    const c = spawn(CHROME, ['--headless=new', '--mute-audio', '--allow-file-access-from-files', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, '--no-first-run', '--js-flags=--expose-gc', ...(process.env.FLAGS || '').split(' ').filter(Boolean), 'about:blank'], { stdio: 'ignore' });
     let gone = false;
     const close = async () => { if (gone) return; gone = true; c.kill(); await sleep(400); fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5 }); };
     setTimeout(async () => { console.log(`gave up after ${limit}s`); await close(); process.exit(2); }, limit * 1000).unref();

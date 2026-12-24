@@ -68,7 +68,7 @@ All texts live in `assets/scripts/i18n.ts`; `npm test` fails if a translation is
 
 ## Speed on phones
 
-Slow-moving scenery is redrawn about 15 times a second, everything else 60. If a phone still cannot keep up, `ui/quality.ts` lowers the sharpness in two steps and remembers it for two weeks.
+Ground, walls and furniture are painted into one picture that is repainted only when the view leaves it or the light changes (`art/ground.ts`). Slow-moving things are redrawn about 15 times a second, everything else 60. If a phone still cannot keep up, `ui/quality.ts` lowers the sharpness in two steps and remembers it for two weeks.
 
 ## Code map
 

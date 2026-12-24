@@ -49,7 +49,7 @@ function wrapWords(s: string, max: number, size: number, bold: boolean): string 
 }
 
 /** Changes how a renderer combines with what is below it. The engine has no public setter for this. */
-function blend(r: Graphics | Sprite, src: gfx.BlendFactor, dst: gfx.BlendFactor) { const q = r as any; q._srcBlendFactor = src; q._dstBlendFactor = dst; if (q.getRenderMaterial(0)) q._updateBlendFunc(); }
+export function blend(r: Graphics | Sprite, src: gfx.BlendFactor, dst: gfx.BlendFactor) { const q = r as any; q._srcBlendFactor = src; q._dstBlendFactor = dst; if (q.getRenderMaterial(0)) q._updateBlendFunc(); }
 
 const TAU = Math.PI * 2, MAXV = 40000, MAXI = 120000;
 /** Points needed for a round shape of radius r to look round. */

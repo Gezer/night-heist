@@ -196,7 +196,7 @@ export const HE: Record<string, string> = {
     'Total stolen': 'סך כל השלל', 'Guards knocked out': 'שומרים שהרדמתם', 'Times spotted': 'כמה פעמים ראו אתכם', 'Alarms set off': 'אזעקות שהפעלתם', 'Gadgets used': 'גאדג\'טים שהפעלתם', 'Stylish moves': 'מהלכים עם סטייל', 'Night runs won': 'ניצחונות במרתון',
     'Best night haul': 'שיא במרתון',
     // ---- guide
-    'Perfect crack': 'פיצוח מושלם', 'While you hold, a needle goes round. Let go inside the gold zone and the work jumps ahead.': 'בלחיצה ארוכה מסתובבת מחט. עזבו את הכפתור כשהיא באזור הזהוב, והפריצה תקפוץ קדימה.',
+    'Perfect crack': 'פיצוח מושלם', 'While you hold, a needle goes round. Let go inside the gold zone: the work jumps ahead and finishes by itself.': 'בלחיצה ארוכה מסתובבת מחט. עזבו את הכפתור כשהיא באזור הזהוב, והפריצה תקפוץ קדימה ותסתיים לבד.',
     'Finishing a level is one star. Each level has two more goals, and you can come back for them any time.': 'סיימתם שלב? קיבלתם כוכב. בכל שלב יש עוד שני יעדים, ואפשר לחזור אליהם מתי שרוצים.', 'The way out': 'הבריחה',
     'Steal the prize, then get back to the green van. Lose all hearts and you are busted.': 'גנבו את הפרס וחזרו לרכב המילוט הירוק. נגמרו הלבבות? נתפסתם.', 'Not met yet': 'עוד לא נפגשתם', 'You will know when you see them.': 'כשתיפגשו, כבר תדעו.',
     'Met: {0}/{1}': 'פגשתם: {0}/{1}',
