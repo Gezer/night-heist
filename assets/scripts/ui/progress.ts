@@ -34,7 +34,7 @@ export function hasChoice(s: Save): boolean { const n = doneCount(s); return PER
 
 export interface Outfit { id: string; name: string; stars: number; color: string }
 export const OUTFITS: Outfit[] = [
-    { id: 'classic', name: 'Classic Stripes', stars: 0, color: '#f2f0ff' }, { id: 'noir', name: 'Film Noir', stars: 15, color: '#9aa4b8' }, { id: 'ninja', name: 'Shadow Ninja', stars: 40, color: '#ff5a68' }, { id: 'santa', name: 'Bad Santa', stars: 75, color: '#ff7a6a' },
+    { id: 'classic', name: 'Classic Stripes', stars: 0, color: '#f2f0ff' }, { id: 'noir', name: 'Film Noir', stars: 15, color: '#9aa4b8' }, { id: 'ninja', name: 'Shadow Ninja', stars: 40, color: '#ff5a68' }, { id: 'santa', name: 'Sneaky Santa', stars: 75, color: '#ff7a6a' },
     { id: 'neon', name: 'Neon Runner', stars: 110, color: '#5cf2e0' }, { id: 'ghost', name: 'The Ghost', stars: 150, color: '#d8e6ff' }, { id: 'gold', name: 'Pure Gold', stars: 200, color: '#ffd45e' }, { id: 'royal', name: 'Royal Highness', stars: 270, color: '#c8a0ff' },
 ];
 export const canBuy = (s: Save) => UPGRADE_IDS.some((u) => s.up[u] < UPGRADES[u].max && s.rep >= UPGRADES[u].cost[s.up[u]]);
@@ -126,7 +126,7 @@ export const BADGES: Badge[] = [
     { id: 'chase', name: 'Catch Me if You Can', blurb: 'Reach the van in the middle of a chase.', icon: 'run', color: '#ff7a6a', hit: (f) => f.won && f.chased },
     { id: 'loud', name: 'Loud and Proud', blurb: 'Escape while the alarm is ringing.', icon: 'bell', color: '#ff5a68', hit: (f) => f.won && f.alarm },
     { id: 'style', name: 'Show Off', blurb: 'Make five stylish moves in one heist.', icon: 'spark', color: '#ff9ad0', hit: (f) => f.won && f.moves >= 5 },
-    { id: 'hide', name: 'Closet Case', blurb: 'Hide for 30 seconds in one heist and still escape.', icon: 'locker', color: '#6fe0c8', hit: (f) => f.won && f.hidden >= 30 },
+    { id: 'hide', name: 'Hide and Seek Champion', blurb: 'Hide for 30 seconds in one heist and still escape.', icon: 'locker', color: '#6fe0c8', hit: (f) => f.won && f.hidden >= 30 },
     { id: 'bare', name: 'Bare Hands', blurb: 'Finish a level after level 20 without tricks or gadgets.', icon: 'nogear', color: '#ffa070', hit: (f) => f.won && f.id > 20 && !f.perks && !f.gadgets },
     { id: 'stubborn', name: 'Never Give Up', blurb: 'Finish a level after five failed attempts.', icon: 'retry', color: '#7fc8ff', hit: (f, _s, fails) => f.won && fails >= 5 },
     { id: 'gadgets', name: 'Gadget Lover', blurb: 'Use 100 gadgets.', icon: 'bolt', color: '#6cc8ff', need: 100, have: (s) => s.stats.gadgets },

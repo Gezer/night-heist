@@ -332,7 +332,7 @@ const NIGHT_PLANS: Record<string, Plan[]> = {
     lab: ['corridor', 'maze', 'wings'], evidence: ['maze', 'rooms', 'corridor'], reserve: ['ring', 'court', 'rooms'],
 };
 /** Campaign level that first shows each kind of furniture. */
-const FIRST = { locker: 3, gadget: 4, lock: 5, switch: 8, vent: 13, glass: 14, treasure: 17, heart: 21 };
+const FIRST = { locker: 4, gadget: 5, lock: 6, switch: 7, vent: 13, glass: 15, treasure: 18, heart: 21 };
 
 interface Spec { w: number; h: number; plan: Plan; cams: number; lasers: number; spots: number; plates: number; lit: number; id: number }
 
@@ -571,7 +571,7 @@ function tryGenerate(c: Contract, r: Rng): Level | null {
     if (sealed || sp.id >= FIRST.lock) for (const d of doorsOf(vault.id)) { d.locked = true; d.hard = sealed; }
     // Sometimes a side room is locked too and hides the best loot.
     let treasure = null as Room | null;
-    if (sp.id >= FIRST.treasure && s > 0 && r() < 0.6) {
+    if (sp.id >= FIRST.treasure && s > 0 && (r() < 0.6 || sp.id === FIRST.treasure)) {
         treasure = quiet.filter((a) => busy.indexOf(a) < 0 && a.links.indexOf(start!.id) < 0 && area(a) <= 30 && !isOpen[a.id] && spare([vault!.id, a.id]))[0] || null;
         if (treasure) for (const d of doorsOf(treasure.id)) d.locked = true;
     }
@@ -671,7 +671,7 @@ function tryGenerate(c: Contract, r: Rng): Level | null {
     if ((!sealed && sp.id >= FIRST.lock) || treasure) drop('card', spread(free.filter((a) => a.kind === 'room' && a.links.indexOf(vault!.id) < 0), 1, [start, vault])[0] || free[0]);
     if (sp.id >= FIRST.gadget && r() < 0.8) drop('gadget', pick(r, free));
     if (sp.id >= FIRST.heart && r() < 0.14 + s * 0.02) drop('heart', pick(r, free));
-    if (sp.id >= FIRST.glass) for (const rm of others) if (r() < 0.24) {
+    if (sp.id >= FIRST.glass) for (const rm of others) if (r() < (sp.id === FIRST.glass ? 0.6 : 0.24)) {
         let p = tiles(rm, false, (x, y) => -doorGap(rm, x, y), false)[0];
         for (let k = 0; k < 4 && p; k++) { mark(p.x, p.y); lv.glass[lv.idx(p.x, p.y)] = 1; const o = p; p = tiles(rm, false, (x, y) => -dist(x, y, o.x, o.y) * 3, false)[0]; if (p && dist(p.x, p.y, o.x, o.y) > 1.5) break; }
     }
