@@ -29,6 +29,15 @@ function materials() {
     add('default-clear-stencil', C, {});
 }
 
+// Phones may take the graphics away from a page in the background and the engine cannot rebuild them: start again from the saved game.
+// Never within the first seconds, so a broken driver cannot make the page flicker.
+document.getElementById('GameCanvas')!.addEventListener('webglcontextlost', () => {
+    boot.style.display = 'flex';
+    const again = () => { if (!document.hidden) location.reload(); };
+    document.addEventListener('visibilitychange', again);
+    setTimeout(again, Math.max(0, 8000 - performance.now()));
+});
+
 game.once(Game.EVENT_POST_PROJECT_INIT, materials);
 game.init({
     debugMode: 0,

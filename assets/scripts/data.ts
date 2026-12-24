@@ -190,7 +190,7 @@ export const PERKS: Record<PerkId, { name: string; blurb: string; icon: string; 
     pockets: { name: 'Deep Pockets', blurb: '+1 of every gadget, right now.', icon: 'bag', color: '#c8a878' },
     escape: { name: 'Escape Artist', blurb: 'Drop a smoke cloud whenever you are hit.', icon: 'smoke', color: '#b8c4d6' },
     senses: { name: 'Sixth Sense', blurb: 'Sense guards through walls from afar.', icon: 'eye', color: '#8ce0ff' },
-    wind: { name: 'Second Wind', blurb: 'Heal 1 heart after an unseen heist.', icon: 'wind', color: '#a8ffb8' },
+    wind: { name: 'Second Wind', blurb: 'The first time you shake off a chase, heal one heart.', icon: 'wind', color: '#a8ffb8' },
     acrobat: { name: 'Acrobat', blurb: 'Dash straight through lasers.', icon: 'laser', color: '#ff5f7a' },
     sprinter: { name: 'Light Frame', blurb: '+10% movement speed.', icon: 'run', color: '#ffe08a' },
     perfect: { name: 'Golden Ear', blurb: 'The gold zone is twice as wide when cracking.', icon: 'dial', color: '#ffd76a' },

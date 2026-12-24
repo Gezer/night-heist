@@ -12,6 +12,9 @@ await esbuild.build({
   alias: { cc }, loader: { '.scene': 'json' }, define: { MAIN_CLASS_ID: JSON.stringify(classId), 'import.meta.url': 'location.href' }, logLevel: 'warning', legalComments: 'none',
   tsconfigRaw: { compilerOptions: { experimentalDecorators: true, useDefineForClassFields: false } },
 });
-for (const f of ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(root, 'web', f), path.join(dist, f));
-fs.writeFileSync(path.join(dist, 'sw.js'), fs.readFileSync(path.join(root, 'web/sw.js'), 'utf8').replace('__VERSION__', String(Date.now())));
+// The page names the exact script it belongs to, so a cached copy of one version never meets the page of another.
+const version = String(Date.now()), fill = (f, a, b) => fs.writeFileSync(path.join(dist, f), fs.readFileSync(path.join(root, 'web', f), 'utf8').replace(a, b));
+fill('index.html', 'src="game.js"', `src="game.js?v=${version}"`);
+fill('sw.js', '__VERSION__', version);
+for (const f of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(root, 'web', f), path.join(dist, f));
 console.log('dist/ ready:', (fs.statSync(path.join(dist, 'game.js')).size / 1e6).toFixed(2), 'MB game.js');

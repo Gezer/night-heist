@@ -65,7 +65,7 @@ export function drawNightResult(m: Main) {
     h.rect(-pw / 2 + 24, y0 - ph + 92, pw - 48, 2, LINE);
     h.fit('TOTAL', -pw / 2 + 28, y0 - ph + 48, 34, 220, GOLD, 0);
     h.fit(money(r.total * outCubic(ui.st / 1.2)), pw / 2 - 28, y0 - ph + 48, 42, 320, GOLD, 2);
-    if (ui.button(h, 'NEXT', 0, ui.B + (p ? 110 : 66), 380, 92, GOLD, true, 36, 'play', true)) { if (run.stage >= STAGES) m.endRun(true); else m.go('perks'); }
+    if (ui.button(h, 'NEXT', 0, ui.B + (p ? 110 : 66), 380, 92, GOLD, true, 36, 'play', true)) { if (run.stage >= STAGES) m.go('over'); else m.go('perks'); }
 }
 
 export function drawPerks(m: Main) {

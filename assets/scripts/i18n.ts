@@ -77,7 +77,7 @@ export const HE: Record<string, string> = {
     'Dog Whisperer': 'חברים על ארבע', 'Dogs barely notice you.': 'הכלבים כמעט לא שמים לב אליכם.', 'Backdoor': 'דלת אחורית', 'Cameras and lasers start offline for 30s.': 'המצלמות והלייזרים כבויים ב-30 השניות הראשונות.',
     'Chokehold': 'לילה טוב', 'Takedowns are permanent and work on SWAT.': 'מי שהרדמתם ישן עד הבוקר. עובד גם על ימ"מ.', 'Deep Pockets': 'כיסים עמוקים', '+1 of every gadget, right now.': 'עוד אחד מכל גאדג\'ט, מיד.',
     'Escape Artist': 'אומנות הבריחה', 'Drop a smoke cloud whenever you are hit.': 'כל פגיעה בכם משחררת ענן עשן.', 'Sixth Sense': 'חוש שישי', 'Sense guards through walls from afar.': 'מרגישים שומרים מרחוק, גם דרך קירות.',
-    'Second Wind': 'אוויר לנשימה', 'Heal 1 heart after an unseen heist.': 'לא ראו אתכם בשוד? קיבלתם לב אחד בחזרה.', 'Acrobat': 'אקרובטיקה', 'Dash straight through lasers.': 'מזנקים ישר דרך לייזרים.',
+    'Second Wind': 'אוויר לנשימה', 'The first time you shake off a chase, heal one heart.': 'התחמקתם ממרדף? פעם אחת בכל שוד מקבלים לב בחזרה.', 'Acrobat': 'אקרובטיקה', 'Dash straight through lasers.': 'מזנקים ישר דרך לייזרים.',
     'Light Frame': 'רגליים קלות', '+10% movement speed.': 'זזים 10% יותר מהר.', 'Golden Ear': 'אוזן זהב', 'The gold zone is twice as wide when cracking.': 'האזור הזהוב בפיצוח רחב פי שניים.',
     'Strong Back': 'גב ברזל', 'Heavy loot does not slow you down, and you can dash with it.': 'שלל כבד לא מאט אתכם, ואפשר לזנק איתו.', 'Light Fingers': 'אצבעות קלילות', 'Pickpocket from further away and from the side.': 'מכייסים ממרחק גדול יותר, וגם מהצד.',
     'Night Owl': 'ינשופי לילה', '+15% speed in the dark.': 'בחושך זזים 15% יותר מהר.', 'Double Pocket': 'כיס כפול', 'Every third gadget is free.': 'כל גאדג\'ט שלישי חינם.',

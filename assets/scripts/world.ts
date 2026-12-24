@@ -140,6 +140,7 @@ export class World {
     private plateOn = -1;
     private nagT = 0;
     private backup = 0;
+    private rested = false; // Second Wind is spent
 
     constructor(public c: Contract, public run: Run) {
         this.lv = generate(c);
@@ -339,7 +340,11 @@ export class World {
         this.updateMisc(dt);
         if (this.outcome) return;
         if (this.guards.some((g) => g.state === 'chase')) this.chaseT += dt;
-        else if (this.chaseT > 0) { if (this.chaseT > 1.6 && this.hits === this.chaseHits) this.flair('Slipped away', 60); this.chaseT = 0; }
+        else if (this.chaseT > 0) {
+            if (this.chaseT > 1.6 && this.hits === this.chaseHits) this.flair('Slipped away', 60);
+            if (this.has('wind') && !this.rested && this.p.hp < this.run.maxHp) { this.rested = true; this.p.hp++; this.sfx('pickup'); this.text('+1 HEART', this.p.x, this.p.y, '#ff6a88'); }
+            this.chaseT = 0;
+        }
         else this.chaseHits = this.hits;
         if (this.c.mod === 'timer' && !this.timerFired && this.time > 100) {
             this.timerFired = true;

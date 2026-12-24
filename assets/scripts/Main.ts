@@ -90,7 +90,8 @@ export class Main extends Component {
         input.on(Input.EventType.KEY_UP, this.onKeyUp, this);
         const doc = (globalThis as any).document;
         // Phone calls, app switches and tab changes must not get anyone arrested.
-        if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', () => { if (doc.hidden) { this.ui.fingers.clear(); this.keys = {}; if (this.scr === 'game') this.pause(true); } });
+        const leave = () => { this.ui.fingers.clear(); this.keys = {}; if (this.scr === 'game') this.pause(true); };
+        if (doc && doc.addEventListener) { doc.addEventListener('visibilitychange', () => { if (doc.hidden) leave(); }); (globalThis as any).addEventListener('blur', leave); }
         this.ui.layout(false);
     }
 
@@ -129,7 +130,8 @@ export class Main extends Component {
         if (s === 'loadout') this.look = '';
         if (s === 'result') this.result.begin(this);
     }
-    pause(on: boolean) { if (this.paused === on) return; this.paused = on; this.play.sure = false; this.ui.st = 0; this.ui.tap = null; this.ui.fingers.clear(); this.keys = {}; }
+    /** Once a heist is decided there is nothing left to pause: the menu could only throw the win away. */
+    pause(on: boolean) { if (this.paused === on || (on && this.world && this.world.outcome)) return; this.paused = on; this.play.sure = false; this.ui.st = 0; this.ui.tap = null; this.ui.fingers.clear(); this.keys = {}; }
     note(s: string) { this.toasts = this.toasts.filter((t) => t.badge); this.toasts.unshift({ s, t: 0, badge: null }); }
     badges(list: Badge[]) { for (const b of list) this.toasts.push({ s: b.name, t: 0, badge: b }); }
     setLanguage(l: 'he' | 'en') { this.save.lang = l; setLang(l); this.hud.forget(); this.pop.forget(); this.top.forget(); store(this.save); this.ui.st = 0; }
@@ -187,7 +189,8 @@ export class Main extends Component {
         store(this.save);
         this.go('contracts');
     }
-    startHeist(i: number) { this.lvl = null; this.enter(new World(this.run!.offers[i], this.run!), false); }
+    /** Plays on a copy: gadgets used or found only count in the saved run once the heist is over. */
+    startHeist(i: number) { this.lvl = null; this.run = { ...this.run!, gadgets: { ...this.run!.gadgets } }; this.enter(new World(this.run!.offers[i], this.run!), false); }
     resume() { this.run = this.save.run!; this.lvl = null; if (this.run.phase === 'contracts') this.openContracts(); else this.go(this.run.phase); }
 
     private finishHeist() {
@@ -196,19 +199,27 @@ export class Main extends Component {
         run.cash += res.total;
         run.earned += res.total;
         run.hp = w.p.hp;
-        if (res.ghost) { run.ghosts++; if (run.perks.indexOf('wind') >= 0) run.hp = Math.min(run.maxHp, run.hp + 1); }
+        if (res.ghost) run.ghosts++;
         run.stage++;
         run.healed = false;
-        if (run.stage < STAGES) { const n = 3 + (run.daily ? 0 : this.save.up.choice); run.perkOffer = offerPerks(mulberry(hash(run.seed, run.stage, 23)), run, n); run.phase = 'perks'; this.save.run = run; } else this.save.run = null;
+        if (run.stage < STAGES) { const n = 3 + (run.daily ? 0 : this.save.up.choice); run.perkOffer = offerPerks(mulberry(hash(run.seed, run.stage, 23)), run, n); run.phase = 'perks'; this.save.run = run; }
         this.badges(award(this.save, this.facts, 0));
+        // The last heist is banked at once, so closing the game on the result screen cannot lose the win.
+        if (run.stage >= STAGES) this.settle(true);
         store(this.save);
         this.closeWorld();
         this.go('result');
     }
 
     endRun(won: boolean) {
+        if (!won && this.world) countHeist(this.save, this.facts || this.look2());
+        this.settle(won);
+        this.closeWorld();
+        this.go('over');
+    }
+    /** Pays out a night run and closes it. */
+    private settle(won: boolean) {
         const run = this.run!, s = this.save;
-        if (!won && this.world) countHeist(s, this.facts || this.look2());
         const rep = Math.round((run.stage * 3 + run.ghosts * 2 + run.earned / 900 + (won ? 25 : 0) + 1) * (1 + s.up.rep * 0.2));
         const best = run.earned > (run.daily ? s.daily[run.daily] || 0 : s.best);
         s.rep += rep;
@@ -220,8 +231,6 @@ export class Main extends Component {
         this.badges(award(s, null, 0));
         store(s);
         this.overInfo = { won, rep, score: run.earned, best: best && run.earned > 0 };
-        this.closeWorld();
-        this.go('over');
     }
 
     share() {
@@ -298,7 +307,9 @@ export class Main extends Component {
         this.lag = 0;
         ui.t += dt;
         ui.st += dt;
-        const changed = ui.layout(s === 'game' && !this.paused);
+        const tall = ui.portrait, changed = ui.layout(s === 'game' && !this.paused);
+        // Turning the phone takes both thumbs off the controls.
+        if (tall !== ui.portrait && s === 'game') { this.pause(true); ui.layout(!this.paused); }
         ui.busy = false;
         ui.touching = false;
         if (ui.fingers.size) ui.fingers.forEach((f) => { if (f.role === 'ui') ui.touching = true; });
