@@ -59,13 +59,17 @@ export class Kit {
     }
 
     /** Returns true when the window changed. */
+    private shape = 0;
     layout(game: boolean): boolean {
         const s = screen.windowSize, key = Math.round(s.width) + 'x' + Math.round(s.height), changed = key !== this.lastKey && s.width > 0;
         if (changed) {
+            const shape = s.width / s.height, same = Math.abs(shape - this.shape) < 0.01;
             this.lastKey = key;
+            this.shape = shape;
             this.portrait = s.height > s.width;
             view.setDesignResolutionSize(720, 720, this.portrait ? ResolutionPolicy.FIXED_WIDTH : ResolutionPolicy.FIXED_HEIGHT);
-            this.fingers.clear();
+            // Only the sharpness changed: thumbs stay where they are.
+            if (!same) this.fingers.clear();
         }
         const v = view.getVisibleSize(), safe = sys.getSafeAreaRect(false);
         this.W = v.width;

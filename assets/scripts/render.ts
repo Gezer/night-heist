@@ -47,6 +47,12 @@ export class WorldView {
     private light: LightMap;
     private glow: Painter;
     private front: Painter;
+    // Things that hardly ever move, drawn again only now and then: see furnish().
+    private still: Painter;
+    private stillGlow: Painter;
+    private wait = 0; private spent = 0; private pad = 0; private seenX = NaN; private seenY = NaN; private seenZ = 1; private gone = -1;
+    /** Fewer sparkles, for slow phones. */
+    lite = false;
     private fog: Fog;
     private top: Painter;
     private scene: Scenery;
@@ -74,7 +80,9 @@ export class WorldView {
         this.cam = child(this.root, 'camera');
         this.back = new Painter(this.cam, 'back');
         this.light = new LightMap(this.cam, lv);
+        this.stillGlow = new Painter(this.cam, 'lamps', true);
         this.glow = new Painter(this.cam, 'glow', true);
+        this.still = new Painter(this.cam, 'still');
         this.front = new Painter(this.cam, 'front');
         this.fog = new Fog(this.cam, w);
         this.top = new Painter(this.cam, 'top');
@@ -111,7 +119,7 @@ export class WorldView {
 
     destroy() { this.light.destroy(); this.fog.destroy(); this.root.destroy(); }
 
-    private on(x: number, y: number, m = 1.5) { return x > this.x0 - m && x < this.x1 + m && y > this.y0 - m && y < this.y1 + m; }
+    private on(x: number, y: number, m = 1.5) { m += this.pad; return x > this.x0 - m && x < this.x1 + m && y > this.y0 - m && y < this.y1 + m; }
 
     // ------------------------------------------------------------ effects
     private emit(k: P, x: number, y: number, vx: number, vy: number, life: number, color: string, r: number, a = 0.95) {
@@ -168,18 +176,8 @@ export class WorldView {
         this.fog.update(dt);
         f.begin(); g.begin(); t.begin();
 
-        this.ambience(calm);
-        const go = this.bagT > 0 ? 1 : 0, vx = this.van.x, vy = this.van.y;
-        const away = this.left * this.left * 420;
-        drawZone(f, this.van, T0, go, calm);
-        this.van.x += Math.cos(this.van.ang) * away; this.van.y += Math.sin(this.van.ang) * away;
-        vanLight(g, this.van, T0, go, calm); drawVan(f, this.van, T0, go, calm); if (!calm) vanSmoke(f, this.van, T0, go);
-        this.van.x = vx; this.van.y = vy;
-        for (const q of lv.plates) if (this.on(q.x, q.y)) drawPlate(f, g, q, T0);
-        for (let i = 0; i < this.stands.length; i++) if (this.on(this.standAt[i * 2], this.standAt[i * 2 + 1])) drawStand(f, this.standAt[i * 2] * S, this.standAt[i * 2 + 1] * S);
-        this.items(dt, calm);
-        this.loot(calm);
-        this.doors(dt);
+        this.furnish(dt, calm);
+        this.aim(calm);
         for (const l of lv.lasers) this.laser(l, calm);
         for (const c of lv.cams) if (this.on(c.x, c.y, 7)) this.camEye(c);
         for (const s of lv.spots) if (this.on(s.x, s.y, s.r + 8)) this.searchlight(s.x, s.y, s.r, s.meter, s.off > 0 || w.offline > 0);
@@ -194,6 +192,58 @@ export class WorldView {
         this.missiles();
         this.overlay(dt, vw, vh, calm);
         f.end(); g.end(); t.end();
+    }
+
+    /** True while something in the still layers is moving, or the view has left what they cover. */
+    private bustle(): boolean {
+        const w = this.w, lv = w.lv;
+        if (this.left > 0 || (this.bagT > 0 && this.bagT < 1.5) || Math.abs(this.camX - this.seenX) > 0.9 || Math.abs(this.camY - this.seenY) > 0.9 || Math.abs(this.zoom - this.seenZ) > 0.03) return true;
+        // Every other frame is enough for a swinging door.
+        if (this.spent > 0.03) {
+            for (const d of lv.doors) if (d.open > 0 && d.open < 1 && this.on(d.x, d.y)) return true;
+            for (let i = 0; i < lv.items.length; i++) if (this.opened[i] !== (lv.items[i].done ? 1 : 0)) return true;
+        }
+        let n = 0;
+        for (const l of lv.loot) if (l.taken) n++;
+        for (const k of lv.pickups) if (k.taken) n++;
+        if (n === this.gone) return false;
+        this.gone = n;
+        return true;
+    }
+
+    /** Lamps, furniture, doors, loot and the van. About 15 times a second is enough for their slow shimmer. */
+    private furnish(dt: number, calm: boolean) {
+        const w = this.w, lv = w.lv, f = this.still, g = this.stillGlow, T0 = this.time;
+        this.wait -= dt;
+        this.spent += dt;
+        if (!this.bustle() && this.wait > 0.004 && dt > 0) return;
+        this.wait = w.alarm > 0 ? 1 / 30 : this.lite ? 1 / 10 : 1 / 15;
+        this.seenX = this.camX; this.seenY = this.camY; this.seenZ = this.zoom;
+        this.pad = 1.2;
+        f.begin(); g.begin();
+        this.ambience(calm);
+        const go = this.bagT > 0 ? 1 : 0, vx = this.van.x, vy = this.van.y, away = this.left * this.left * 420;
+        drawZone(f, this.van, T0, go, calm);
+        this.van.x += Math.cos(this.van.ang) * away; this.van.y += Math.sin(this.van.ang) * away;
+        vanLight(g, this.van, T0, go, calm); drawVan(f, this.van, T0, go, calm); if (!calm) vanSmoke(f, this.van, T0, go);
+        this.van.x = vx; this.van.y = vy;
+        for (const q of lv.plates) if (this.on(q.x, q.y)) drawPlate(f, g, q, T0);
+        for (let i = 0; i < this.stands.length; i++) if (this.on(this.standAt[i * 2], this.standAt[i * 2 + 1])) drawStand(f, this.standAt[i * 2] * S, this.standAt[i * 2 + 1] * S);
+        this.items(this.spent, calm);
+        this.loot(calm);
+        this.doors();
+        f.end(); g.end();
+        this.pad = 0;
+        this.spent = 0;
+    }
+
+    /** Corners around the thing the action button would use. */
+    private aim(calm: boolean) {
+        const w = this.w, it = w.target, f = this.front, pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * 5);
+        if (!it || w.p.hidden || w.carrying || !this.on(it.x, it.y)) return;
+        const x = it.x * S, y = it.y * S, r = 37 + pulse * 3;
+        this.glow.glow(x, y, 74, '#ffffff', 0.2 + pulse * 0.1);
+        for (let q = 0; q < 4; q++) { const u = q % 2 ? 1 : -1, v = q > 1 ? 1 : -1; f.limb(x + u * r, y + v * r, x + u * (r - 13), y + v * r, 4.5, '#ffffff', 0.95); f.limb(x + u * r, y + v * r, x + u * r, y + v * (r - 13), 4.5, '#ffffff', 0.95); }
     }
 
     private camera(dt: number, vw: number, vh: number) {
@@ -227,7 +277,7 @@ export class WorldView {
 
     // ------------------------------------------------------------ light and air
     private ambience(calm: boolean) {
-        const w = this.w, lv = w.lv, g = this.glow, t = this.time, alarm = w.alarm > 0 ? Math.min(1, w.alarm) : 0, warm = LAMP[lv.theme.id] || '#ffd89a';
+        const w = this.w, lv = w.lv, g = this.stillGlow, t = this.time, alarm = w.alarm > 0 ? Math.min(1, w.alarm) : 0, warm = LAMP[lv.theme.id] || '#ffd89a';
         for (const r of lv.rooms) {
             if (!this.on(r.lampX, r.lampY, Math.max(r.w, r.h))) continue;
             const c0 = r.kind === 'court' ? '#a8ccff' : warm, l = this.light.level(r.id), R = Math.min(r.w, r.h) * S, x = r.lampX * S, y = r.lampY * S;
@@ -235,7 +285,7 @@ export class WorldView {
                 const k = l * (calm || r.id % 5 !== 2 ? 1 : 0.86 + 0.14 * Math.sin(t * 23 + Math.sin(t * 7) * 4));
                 g.glow(x, y, R * 0.8, c0, 0.2 * k); g.glow(x, y, R * 0.28, '#ffffff', 0.13 * k);
                 // Dust in the light
-                if (!calm) for (let i = 0; i < 5; i++) { const q = t * 0.13 + i * 1.7 + r.id; g.glow(x + Math.sin(q * 1.3 + i) * R * 0.38, y + Math.cos(q + i * 2) * R * 0.34, 5, c0, 0.3 * k * (0.5 + 0.5 * Math.sin(q * 5))); }
+                if (!calm && !this.lite) for (let i = 0; i < 5; i++) { const q = t * 0.13 + i * 1.7 + r.id; g.glow(x + Math.sin(q * 1.3 + i) * R * 0.38, y + Math.cos(q + i * 2) * R * 0.34, 5, c0, 0.3 * k * (0.5 + 0.5 * Math.sin(q * 5))); }
             }
             if (alarm) {
                 // Red and blue light swells in every room. No beams here: those belong to eyes and cameras.
@@ -249,10 +299,10 @@ export class WorldView {
             const L = 150, h = q.w / 2;
             for (const s of [-1, 1]) { const a = s * h * 0.55, b = h * 0.42; if (q.side) g.quad(q.x, q.y + a - b, q.x, q.y + a + b, q.x + q.dx * L, q.y + q.dy * L + (a + b) * 1.25, q.x + q.dx * L, q.y + q.dy * L + (a - b) * 1.25, '#7fb4ff', 0.3, 0); else g.quad(q.x + a - b, q.y, q.x + a + b, q.y, q.x + q.dx * L + (a + b) * 1.25, q.y + q.dy * L, q.x + q.dx * L + (a - b) * 1.25, q.y + q.dy * L, '#7fb4ff', 0.3, 0); }
         }
-        if (!calm) for (const i of this.glass) { const x = i % lv.w, y = (i / lv.w) | 0; if (!this.on(x, y)) continue; const q = (t * 0.7 + i * 0.37) % 1; if (q < 0.3) { const u = Math.sin(q / 0.3 * PI) * 9, X = x * S + 10 + ((i * 37) % 44), Y = y * S + 10 + ((i * 53) % 44); g.limb(X - u, Y, X + u, Y, 1.8, '#dff6ff', 0.9); g.limb(X, Y - u, X, Y + u, 1.8, '#dff6ff', 0.9); } }
+        if (!calm && !this.lite) for (const i of this.glass) { const x = i % lv.w, y = (i / lv.w) | 0; if (!this.on(x, y)) continue; const q = (t * 0.7 + i * 0.37) % 1; if (q < 0.3) { const u = Math.sin(q / 0.3 * PI) * 9, X = x * S + 10 + ((i * 37) % 44), Y = y * S + 10 + ((i * 53) % 44); g.limb(X - u, Y, X + u, Y, 1.8, '#dff6ff', 0.9); g.limb(X, Y - u, X, Y + u, 1.8, '#dff6ff', 0.9); } }
     }
 
-    private doors(dt: number) {
+    private doors() {
         const lv = this.w.lv, p = this.w.p, th = lv.theme, warm = LAMP[th.id] || '#ffd89a';
         for (let i = 0; i < lv.doors.length; i++) {
             const d = lv.doors[i], cx = d.x + 0.5, cy = d.y + 0.5;
@@ -267,15 +317,14 @@ export class WorldView {
             if (Math.abs(k) > 0.05) {
                 // Lamp light falls through the doorway into the darker room.
                 const q = k > 0 ? 1 : -1, a = Math.abs(k) * 0.34, X = cx * S, Y = cy * S, L = 150 * q, e = 32 * q;
-                if (d.vertical) g4(this.glow, X + e, Y - 26, X + e, Y + 26, X + e + L, Y + 74, X + e + L, Y - 74, warm, a); else g4(this.glow, X - 26, Y + e, X + 26, Y + e, X + 74, Y + e + L, X - 74, Y + e + L, warm, a);
+                if (d.vertical) g4(this.stillGlow, X + e, Y - 26, X + e, Y + 26, X + e + L, Y + 74, X + e + L, Y - 74, warm, a); else g4(this.stillGlow, X - 26, Y + e, X + 26, Y + e, X + 74, Y + e + L, X - 74, Y + e + L, warm, a);
             }
-            drawDoor(this.front, this.glow, d, this.swing[i], th.trim, th.accent, this.time);
+            drawDoor(this.still, this.stillGlow, d, this.swing[i], th.trim, th.accent, this.time);
         }
-        void dt;
     }
 
     private items(dt: number, calm: boolean) {
-        const w = this.w, f = this.front, its = w.lv.items, pulse = calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * 5);
+        const w = this.w, f = this.still, its = w.lv.items;
         for (let i = 0; i < its.length; i++) {
             const it = its[i], was = this.opened[i];
             this.opened[i] = clamp(was + (it.done ? dt * 2.4 : -dt * 4), 0, 1);
@@ -285,9 +334,8 @@ export class WorldView {
                 this.punch = 1; this.halt = 0.07; this.emit(P.RING, it.x * S, it.y * S, 0, 0, 0.6, GOLD, 130);
             }
             if (!this.on(it.x, it.y)) continue;
-            if (w.target === it && !w.p.hidden && !w.carrying) { const x = it.x * S, y = it.y * S, r = 37 + pulse * 3; this.glow.glow(x, y, 74, '#ffffff', 0.2 + pulse * 0.1); for (let q = 0; q < 4; q++) { const u = q % 2 ? 1 : -1, v = q > 1 ? 1 : -1; f.limb(x + u * r, y + v * r, x + u * (r - 13), y + v * r, 4.5, '#ffffff', 0.95); f.limb(x + u * r, y + v * r, x + u * r, y + v * (r - 13), 4.5, '#ffffff', 0.95); } }
             const e = this.opened[i];
-            drawItem(f, this.glow, w, it, this.time, e * e * (3 - 2 * e), calm);
+            drawItem(f, this.stillGlow, w, it, this.time, e * e * (3 - 2 * e), calm);
         }
     }
 
@@ -296,9 +344,9 @@ export class WorldView {
         for (let i = 0; i < lv.loot.length; i++) {
             const l = lv.loot[i];
             if (l.taken && !this.taken[i]) { this.taken[i] = 1; if (this.time > 0.1) { this.flies.push({ x: l.x * S, y: l.y * S, t: 0, kind: l.kind }); this.spray(P.SPARK, 5, l.x * S, l.y * S, 170, 0.3, GOLD, 8); } }
-            if (!l.taken && this.on(l.x, l.y)) drawLoot(this.front, this.glow, l.x * S, l.y * S, l.kind, this.time, calm);
+            if (!l.taken && this.on(l.x, l.y)) drawLoot(this.still, this.stillGlow, l.x * S, l.y * S, l.kind, this.time, calm);
         }
-        for (const k of lv.pickups) if (!k.taken && this.on(k.x, k.y)) drawPickup(this.front, this.glow, k.type, k.x * S, k.y * S, this.time, calm, heart);
+        for (const k of lv.pickups) if (!k.taken && this.on(k.x, k.y)) drawPickup(this.still, this.stillGlow, k.type, k.x * S, k.y * S, this.time, calm, heart);
     }
 
     private laser(l: Laser, calm: boolean) {

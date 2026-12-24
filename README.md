@@ -58,6 +58,18 @@ Sound is generated with Web Audio, so native Android/iOS builds are silent until
 Hebrew is the default, with right-to-left menus. A button on the title screen switches to English.
 All texts live in `assets/scripts/i18n.ts`; `npm test` fails if a translation is missing.
 
+## Updating without breaking saves
+
+- **Levels** have a permanent number (first value of each row in `levels.ts`). Move a level by moving its whole row. New levels get a new number, removed numbers are never used again.
+- **Names** of tricks, gadgets, outfits, badges and so on are stored in saves: do not rename the ids. What players see can change freely in `name` and `i18n.ts`.
+- A level that becomes a different job goes into `REVISED`: stars stay, the best time starts over.
+- Other changes to stored data: raise `VERSION` in `save.ts`, add an `UPGRADE_STEPS` entry and keep a sample of the old save in `tests/saves`.
+- `npm test` fails when any of this is forgotten. After adding content: `npm test -- save --write`.
+
+## Speed on phones
+
+Slow-moving scenery is redrawn about 15 times a second, everything else 60. If a phone still cannot keep up, `ui/quality.ts` lowers the sharpness in two steps and remembers it for two weeks.
+
 ## Code map
 
 | File | Role |

@@ -1,4 +1,4 @@
-import { _decorator, Component, EventKeyboard, EventTouch, Input, input, KeyCode, Node } from 'cc';
+import { _decorator, Component, EventKeyboard, EventTouch, Input, input, KeyCode, Node, sys } from 'cc';
 import { Sound } from './audio';
 import { EnemyId, LevelDef, Run, STAGES, UPGRADE_IDS, campaignRun, levelContract, makeContracts, newRun, offerPerks } from './data';
 import { Painter, child } from './draw';
@@ -16,6 +16,7 @@ import { GOLD, INK, Kit, MINT, RED, TXT, outCubic } from './ui/kit';
 import { LevelMap } from './ui/map';
 import { drawContracts, drawNightResult, drawOver, drawPerks, drawShop } from './ui/night';
 import { Pen } from './ui/pen';
+import { Quality, SHARP } from './ui/quality';
 import { Badge, Facts, LAST, Report, award, chapterOf, claim, countHeist, current, factsOf, isBoss, loadoutOf, loseLevel, skipLevel, unlocked, winLevel } from './ui/progress';
 import { Result, drawFail } from './ui/result';
 import { Scene } from './ui/scene';
@@ -25,6 +26,7 @@ import { World } from './world';
 
 const { ccclass } = _decorator;
 
+const SPEED_KEY = 'night-heist-speed'; // about this device, not about the player
 export type Screen = 'title' | 'map' | 'card' | 'loadout' | 'story' | 'game' | 'result' | 'fail' | 'night' | 'contracts' | 'perks' | 'shop' | 'over' | 'hideout' | 'outfits' | 'badges' | 'stats' | 'help' | 'cops' | 'settings';
 interface Toast { s: string; t: number; badge: Badge | null }
 
@@ -62,10 +64,12 @@ export class Main extends Component {
     private toasts: Toast[] = [];
     private overT = 0;
     private track = { hidden: 0, moves: 0, by: '' as EnemyId | '', gadgets: 0, hits: 0 };
+    private pace = new Quality();
     private lag = 0; private even = false;
     private metT = 0;
 
     onLoad() {
+        try { const [v, at] = (sys.localStorage.getItem(SPEED_KEY) || '0:0').split(':').map(Number); if (v > 0 && Date.now() - at < 14 * 864e5) { this.pace = new Quality(v); this.tune(false); } } catch (e) { /* storage unavailable */ }
         this.save = loadSave();
         claim(this.save);
         setLang(this.save.lang);
@@ -248,7 +252,8 @@ export class Main extends Component {
         this.world = w;
         this.stageNode.active = true; // light layers need a live parent
         this.wv = new WorldView(this.stageNode, w);
-        Object.assign(this.wv, { outfit: this.save.outfit, reduced: this.save.reduced });
+        Object.assign(this.wv, { outfit: this.save.outfit, reduced: this.save.reduced, lite: this.pace.level === SHARP.length - 1 });
+        this.pace.rest();
         this.paused = false;
         this.overT = 0;
         this.facts = null;
@@ -261,12 +266,20 @@ export class Main extends Component {
         this.go('game');
         this.snd.play(tour && w.guards.some((g) => g.def.boss) ? 'boss' : 'start');
     }
+    /** Applies the sharpness that fits this device and remembers it for two weeks. */
+    private tune(keep = true) {
+        const v = this.pace.level, scale = (globalThis as any).heistSharpness;
+        if (scale) scale(SHARP[v]);
+        if (this.wv) this.wv.lite = v === SHARP.length - 1;
+        if (keep) try { sys.localStorage.setItem(SPEED_KEY, v + ':' + Date.now()); } catch (e) { /* storage unavailable */ }
+    }
     closeWorld() { if (this.wv) { this.wv.destroy(); this.wv = null; } }
     private look2() { return factsOf(this.world!, this.track); }
 
     private game(dt: number) {
         const w = this.world!, wv = this.wv!, tk = this.track;
         if (this.paused) { this.play.pauseMenu(w); return; }
+        if (this.pace.frame(dt)) this.tune();
         const inp = this.play.read(), step = w.outcome ? dt * 0.25 : dt;
         if (wv.tour > 0 && (this.ui.fingers.size || inp.mx || inp.my || inp.actionDown || inp.dash || inp.gadget)) wv.skip();
         if (w.outcome) this.overT += dt; else if (wv.tour <= 0) {

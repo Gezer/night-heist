@@ -1,5 +1,5 @@
 // Browser entry point used by `npm run build`. Cocos Creator does not use this file.
-import { builtinResMgr, deserialize, director, EffectAsset, game, Game, js, Material, SceneAsset } from 'cc';
+import { builtinResMgr, deserialize, director, EffectAsset, game, Game, js, Material, SceneAsset, screen, view } from 'cc';
 import { Main } from '../assets/scripts/Main';
 import scene from '../assets/scenes/Main.scene';
 import shaders from '../tools/shaders.json';
@@ -37,6 +37,20 @@ document.getElementById('GameCanvas')!.addEventListener('webglcontextlost', () =
     document.addEventListener('visibilitychange', again);
     setTimeout(again, Math.max(0, 8000 - performance.now()));
 });
+
+// The engine draws at the screen's pixel density, at most 2. Slow phones may ask for less while playing.
+let sharp = 2;
+const density = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+if (density && density.get && density.configurable) {
+    const real = density.get;
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(sharp, real.call(window)) });
+    (window as any).heistSharpness = (v: number) => { 
+        if (v === sharp) return;
+        sharp = v;
+        // The engine only notices when the page changes its size, so it is told directly.
+        if (director.root) (view as any)._updateAdaptResult(screen.windowSize.width, screen.windowSize.height);
+    };
+}
 
 game.once(Game.EVENT_POST_PROJECT_INIT, materials);
 game.init({
