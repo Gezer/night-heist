@@ -127,7 +127,7 @@ export function drawCops(m: Main, dt: number) {
         if (on) enemyArt(h, id, x + 66, cy, Math.PI / 2 + Math.sin(ui.t + i) * 0.35, 1.5, ui.t); else h.text('?', x + 66, cy, 46, '#5a6088');
         const tx = x + 130, tw = w - 150;
         h.fit(on ? d.name : 'Not met yet', tx, y + rh - 34, 28, d.boss ? tw - 90 : tw, on ? c : '#8a90b8', 0);
-        if (d.boss) { h.round(x + w - 92, y + rh - 50, 76, 32, 12, on ? '#5a1c30' : '#1c2038'); h.fit('BOSS', x + w - 54, y + rh - 34, 20, 66, on ? '#ff9aa4' : DIM); }
+        if (d.boss) { h.round(x + w - 92, y + rh - 50, 76, 32, 12, on ? '#5a1c30' : '#1c2038'); h.fit('BOSS', x + w - 54, y + rh - 34, 22, 70, on ? '#ff9aa4' : DIM); }
         h.para(on ? d.blurb : 'You will know when you see them.', tx, y + rh - 54, 24, tw, rh - 62, on ? TXT : '#7a80a8', 0);
     });
     if (lid(m, 'KNOW YOUR ENEMY', top, tr('Met: {0}/{1}', met, LAWS.length))) { m.go('title'); return; }

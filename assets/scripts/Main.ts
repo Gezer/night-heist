@@ -378,7 +378,7 @@ export class Main extends Component {
         if (q.t > life) { this.toasts.shift(); return; }
         if (q.badge) {
             // Wide screens have room at the side. On tall ones titles stay visible above it.
-            const col = (ui.W - 640) / 2 - 24, side = !ui.portrait && col > 260, w = side ? Math.min(420, col) : Math.min(560, ui.W - 40), at = side ? this.scr === 'over' : this.scr !== 'result', y = at ? ui.T - (ui.portrait && this.scr !== 'fail' && this.scr !== 'over' ? 236 : 124) + (1 - k) * 160 : ui.B + (ui.portrait ? 246 + clamp((ui.H - 1280) / 6, 0, 44) : 12) - (1 - k) * 60;
+            const col = (ui.W - 640) / 2 - 24, side = !ui.portrait && col > 260, w = side ? Math.min(420, col) : Math.min(560, ui.W - 40), at = side ? this.scr === 'over' : this.scr !== 'result' && (ui.portrait || this.scr !== 'fail'), y = at ? ui.T - (ui.portrait && this.scr !== 'fail' && this.scr !== 'over' ? 236 : 124) + (1 - k) * 160 : ui.B + (ui.portrait ? 246 + clamp((ui.H - 1280) / 6, 0, 44) : 12) - (1 - k) * 60;
             g.node.setPosition((side ? ui.L + 16 + w / 2 : at || ui.portrait ? 0 : ui.L / 2) * (ui.mir ? -1 : 1), 0, 0);
             g.round(-w / 2, y - 6, w, 104, 26, '#05060d', 0.6 * a); g.round(-w / 2, y, w, 104, 26, '#262048', a); g.frame(-w / 2, y, w, 104, 26, 3, q.badge.color, a);
             g.circle(-w / 2 + 60, y + 52, 38, '#0b0d1c', 0.7 * a); icon(g, q.badge.icon, -w / 2 + 60, y + 52, 1.15, q.badge.color, a);

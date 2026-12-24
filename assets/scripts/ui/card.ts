@@ -48,7 +48,7 @@ export function drawCard(m: Main) {
     ui.panel(h, lx - w / 2, y - ih, w, ih, LINE);
     m.icon(h, JOB_ICON[def.objective], lx - w / 2 + 46, y - 42, 1.1, GOLD);
     const modded = def.mod !== 'none';
-    h.fit(JOB_TEXT[def.objective], lx - w / 2 + 82, y - 42, 28, modded ? w * 0.5 : w - 110, TXT, 0);
+    h.fit(JOB_TEXT[def.objective], lx - w / 2 + 82, y - 42, 28, modded ? w * 0.66 - 112 : w - 110, TXT, 0);
     if (modded) { const mw = w * 0.34; h.round(lx + w / 2 - mw - 16, y - 64, mw, 44, 16, '#4a2440'); h.fit(MODS[def.mod].name, lx + w / 2 - mw / 2 - 16, y - 42, 23, mw - 20, PINK); }
     const kinds: EnemyId[] = [], many: number[] = [];
     for (const e of def.roster) { const i = kinds.indexOf(e); if (i < 0) { kinds.push(e); many.push(1); } else many[i]++; }
